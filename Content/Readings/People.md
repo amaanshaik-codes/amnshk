@@ -21,6 +21,9 @@
 [Fidel Castro](https://en.wikipedia.org/wiki/Fidel_Castro)
 [Francois Bertrand](https://en.wikipedia.org/wiki/Fran%C3%A7ois_Bertrand)
 
+# H
+[Harshad Shantilal Mehta](https://en.wikipedia.org/wiki/Harshad_Mehta)
+
 ---
 # I 
 [Ilse Koch](https://en.wikipedia.org/wiki/Ilse_Koch)
@@ -37,3 +40,4 @@
 ---
 # R
 [Roberto Escobar](https://en.wikipedia.org/wiki/Roberto_Escobar)
+
