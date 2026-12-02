@@ -1,7 +1,10 @@
 # D
-- [Disappearance of Evelyn Hartley](https://en.wikipedia.org/wiki/Disappearance_of_Evelyn_Hartley)
+[Disappearance of Evelyn Hartley](https://en.wikipedia.org/wiki/Disappearance_of_Evelyn_Hartley)
 
 ---
+# J
+[Jallianwala Bagh Massacre](https://en.wikipedia.org/wiki/Jallianwala_Bagh_massacre)
+
 # L
 [Long Depression](https://en.wikipedia.org/wiki/Long_Depression)
 
@@ -15,4 +18,4 @@
 
 ---
 # Y
-- [Y2K](https://en.wikipedia.org/wiki/Year_2000_problem)
+[Y2K](https://en.wikipedia.org/wiki/Year_2000_problem)

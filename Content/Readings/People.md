@@ -1,3 +1,4 @@
+these are the people that i have read about, admired or hated. 
 # A
 [Aaron Swartz](https://en.wikipedia.org/wiki/Aaron_Swartz)
 [Anne Boleyn](https://en.wikipedia.org/wiki/Anne_Boleyn)
@@ -38,6 +39,15 @@
 [Lizzie Borden](https://en.wikipedia.org/wiki/Lizzie_Borden)
 
 ---
+# P
+[Phoolan Devi](https://en.wikipedia.org/wiki/Phoolan_Devi)
+
+---
 # R
 [Roberto Escobar](https://en.wikipedia.org/wiki/Roberto_Escobar)
+[Reginald Edward Harry Dyer](https://en.wikipedia.org/wiki/Reginald_Dyer) 
 
+---
+
+# T
+[Ted Bundy](https://en.wikipedia.org/wiki/Ted_Bundy)
