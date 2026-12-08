@@ -2,6 +2,11 @@
 [Bender-Gestalt Test](https://en.wikipedia.org/wiki/Bender-Gestalt_Test)
 
 ---
+
+# C
+[Compartmentalization](https://en.wikipedia.org/wiki/Compartmentalization_(psychology))
+
+---
 # H 
 [Hypnagogia](https://en.wikipedia.org/wiki/Hypnagogia)
 

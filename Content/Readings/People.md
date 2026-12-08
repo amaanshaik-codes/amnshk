@@ -51,3 +51,4 @@ these are the people that i have read about, admired or hated.
 
 # T
 [Ted Bundy](https://en.wikipedia.org/wiki/Ted_Bundy)
+[Terry A. Davis (Terry the terrible)](https://en.wikipedia.org/wiki/Terry_A._Davis)
