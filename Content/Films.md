@@ -1,3 +1,5 @@
+[Scene](https://www.imdb.com/title/tt38192494/) blind cop catches a serial killer, good story ngl. 
+
 [The Awakenings](https://www.imdb.com/title/tt0099077/)
 its a good movie 4/5, the title sounds like a horror film but its not. its a good slow paced, feel good film based on a true story, can watch it with family.
 
