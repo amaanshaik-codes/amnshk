@@ -19,6 +19,10 @@ Currently I have a [MacBook Pro M1 Pro](https://support.apple.com/en-us/111902) 
 [Among Us](https://play.google.com/store/apps/details?id=com.innersloth.spacemafia) *Mobile* 
 Used to play this game in class during my college days.
 
+# C
+---
+[Cyberpunk 2077](https://store.steampowered.com/app/1091500/Cyberpunk_2077/) I LOVE IT I LOVE IT I LOVE IT
+
 # E 
 ---
 [Easy Red 2](https://store.steampowered.com/app/1324780/Easy_Red_2/) 
