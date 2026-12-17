@@ -124,3 +124,8 @@ Better than Microsoft Flight Simulator (2004)
 
 [X-Plane 12](https://store.steampowered.com/app/2014780/XPlane_12/)
 Better than Microsoft Flight Simulator 2024 lol. Okay we can debate on the graphics, but xplane wins in the realism and physics of it. MSFS is kinda arcade, but Xplane is pure simulation. I played the demo version of it on my mac, the graphics are very good. 
+
+<!-- How this page is written (not shown on the site).
+One line per game: [Title](link) *Platform* and then your notes, which may go on
+the next line. A letter heading (# A, # B ...) starts a letter group; each game
+under it gets that letter as a small marker. -->

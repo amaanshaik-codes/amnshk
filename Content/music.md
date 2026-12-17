@@ -4,6 +4,17 @@ I listen to .flac audio, they are bit perfect replicas of the original audio fil
 
 list of all the albums i'd buy in vinyl someday
 
+<!-- How this page is written (not shown on the site).
+Intro prose goes above the first heading. Then one line per album:
+
+[Album](link) - Artist
+[Album](link) - Artist  note about it
+
+Two spaces between the artist and the note separate them; everything before
+those two spaces is the artist. The build sorts every album A-Z by title on its
+own - the letter headings are only for you, and `---` lines are ignored.
+-->
+
 # A 
 ---
 [After Hours](https://music.apple.com/in/album/after-hours/1499378108) - The Weeknd  This is kind of nostalgic now, used to hear this in the covid days

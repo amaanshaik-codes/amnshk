@@ -4,7 +4,7 @@
   "scripts": {
     "build": "node build.js",
     "serve": "node dev-server.js",
-    "validate": "npm run build && node validate.js",
-    "test:markdown": "MD_TEST=1 node markdown.test.js"
+    "validate": "node build.js && node validate.js",
+    "test:markdown": "node markdown.test.js"
   }
 }

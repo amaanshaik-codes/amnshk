@@ -8,3 +8,6 @@ If Buying isn't Owning then Pirating isn't Stealing
 
 [Internet Archive](https://archive.org/) - non-profit library of millions of free texts, movies, software, music, websites, and more.
 
+
+<!-- How this page is written (not shown on the site).
+One line per link: [Name](url) - a short note. Blank lines separate links. -->

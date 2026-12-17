@@ -1,0 +1,55 @@
+/* -----------------------------------------------------------------------
+   Mobile: same paper, monospace and dotted rules, laid out for a phone.
+   Grouped at the end so every rule here is easy to see and adjust.
+   ---------------------------------------------------------------------- */
+@media (max-width: 40rem) {
+  body { padding: 0; font-size: 16px; }
+  .site-shell { max-width: none; min-height: 100dvh; }
+
+  /* One narrower gutter for every band, so header rule, body text and footer
+     rule still line up on a phone. */
+  :root { --gutter: .9rem; }
+
+  /* Header: wordmark on its own. */
+  header { padding: .6rem var(--gutter) .1rem; }
+  .masthead { row-gap: .2rem; }
+  header h1 { font-size: 1.85rem; letter-spacing: .02em; }
+  .header-rule { margin-top: .4rem; }
+
+  /* Ticker: scroll it on mobile too, just smaller so a short line reads
+     comfortably in a narrow window. The fade needs to be wide enough that the
+     line visibly dissolves; a 1.2rem ramp cut glyphs while they still looked
+     solid, which read as the text overflowing the edge. */
+  .journal-ticker { margin: .4rem 0 .1rem; min-height: 1.3em; font-size: .78rem;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 2.25rem, #000 calc(100% - 2.25rem), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 2.25rem, #000 calc(100% - 2.25rem), transparent 100%); }
+  .journal-ticker-track { animation-duration: 200s; }
+  .journal-ticker-track > span { padding-right: 2rem; }
+
+  /* Nav: big enough to tap, spread across the width. */
+  nav ul { justify-content: center; gap: .15rem .1rem; padding: .35rem 0 .15rem; }
+  nav a { font-size: .92rem; padding: .3rem .25rem; display: inline-block; }
+
+  /* Content: comfortable measure and gutters. */
+  main { padding: 0 var(--gutter) 1rem; }
+  .home-page > p { text-align: left; }
+  main h2 { font-size: 1.25rem; }
+  .breadcrumbs { margin: .8rem 0; font-size: .8rem; text-align: left; }
+  .back-link { position: static; display: block; margin-bottom: .25rem; }
+  .text-viewer { font-size: 1rem; line-height: 1.7; }
+  .journal-list, .folder-list, .tag-list { max-width: none; }
+
+  /* List rows: keep title and action on one line with room to breathe. */
+  .folder-entry-link { gap: .6rem; }
+
+  /* Footer: meta stacks neatly, badges wrap two-to-a-row without shrinking. */
+  footer { padding: .9rem var(--gutter) 1.2rem; font-size: .85rem; }
+  .footer-meta { flex-direction: column; gap: .2rem; }
+  .badges { gap: .4rem .5rem; max-width: 15rem; }
+  .visit-counter { margin-top: .1rem; }
+}
+
+/* Very narrow phones: badges may use the full width. */
+@media (max-width: 22rem) {
+  .badges { max-width: none; }
+}

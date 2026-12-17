@@ -23,3 +23,7 @@ haaaaaahahahaahahaaaaa its a FUN movie about two friends and how they together s
 
 [Ford vs Ferrari](https://www.imdb.com/title/tt1950186/?ref_=tt_mlt_i_11) I'm not a fan for cars but this movie is something special, i loved christian bale's character. Jaw dropped when i learned it was based on true story. The movie's ending made me sad. 
 
+
+<!-- How this page is written (not shown on the site).
+One film per paragraph: [Title](link) and then your notes on the same paragraph
+(next line continues it). Blank lines separate films. -->
