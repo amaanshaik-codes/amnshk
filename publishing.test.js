@@ -20,7 +20,7 @@ try {
   }
   write('Welcome.md', 'Welcome');
   write('music.md', '[Zulu](https://example.org/z) - One Artist');
-  write('Journal Entries/31-12-2026.md', 'December');
+  write('Journal Entries/31-12-2026.md', 'December — café.\n\n[Link](https://example.org)');
   write('Readings/Index.md', 'Reading introduction');
   write('Readings/Science.md', '# Z\n[Zinc](https://example.org/z)');
   write('books/old.md', 'Zen\nBy J. Doe\n\nA short book.');
@@ -38,7 +38,7 @@ try {
   write('Games.md', '# Z\n[Zebra](https://example.org/z)\n[Ant](https://example.org/a) *PC*\nGreat.');
   write('Films.md', '[Rains](https://example.org/r)\nMy review');
   write('books/z-new.md', '---\ntitle: Another Book\nauthor: Jane Doe\n---\n## Arrival\n\nText\n\n## Departure\n\nEnd');
-  write('Trips/Weekend.md', 'A new section.');
+  write('Trips/Weekend.md', 'A new section. [[01-01-2027]] and [December](../Journal Entries/31-12-2026.md)');
   build();
 
   const home = page('index.html');
@@ -48,12 +48,18 @@ try {
   const oldDay = formatDay(dayFromName('31-12-2026.md'));
   const newDay = formatDay(dayFromName('01-01-2027.md'));
   assert.match(page('Journal Entries/index.html'), /January 2027.*December 2026/s);
-  assert.ok(page('Journal Entries/' + oldDay + '.html').includes(newDay + '.html'));
-  assert.ok(page('Journal Entries/' + newDay + '.html').includes(oldDay + '.html'));
-  assert.match(page('Journal Entries/' + newDay + '.txt'), /New year/);
+  const link = day => '/Journal%20Entries/' + day + '.txt';
+  for (const file of ['index.html', 'Journal Entries/index.html', 'tags/journal/index.html',
+    'file-tree/index.html', 'tags/coding/index.html', 'tags/work/index.html', 'Trips/weekend.html']) {
+    assert.ok(page(file).includes(link(newDay)), 'Missing plain-text link in ' + file);
+  }
+  assert.ok(page('Trips/weekend.html').includes(link(oldDay)));
+  assert.equal(page('Journal Entries/' + oldDay + '.txt'), 'December — café.\n\n[Link](https://example.org)');
+  assert.equal(page('Journal Entries/' + newDay + '.txt'), 'New year #work #coding\n\n');
+  const journalFiles = fs.readdirSync(path.join(tmp, 'public', 'Journal Entries'));
+  assert.deepEqual(journalFiles.filter(f => f.endsWith('.html')), ['index.html']);
   assert.match(page('tags/journal/index.html'), /2027-01-01.*2026-12-31/s);
-  assert.equal(page('tags/work/index.html').split(newDay + '.html').length - 1, 1);
-  assert.ok(page('tags/coding/index.html').includes(newDay + '.html'));
+  assert.equal(page('tags/work/index.html').split(link(newDay)).length - 1, 1);
   assert.doesNotMatch(page('tags/index.html'), /secret/);
   assert.doesNotMatch(page('Readings/index.html'), /README/);
   assert.match(page('Readings/index.html'), /Reading introduction/);

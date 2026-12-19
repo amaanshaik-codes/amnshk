@@ -2,7 +2,18 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "framework": null,
+  "redirects": [
+    {
+      "source": "/:folder(Journal[^/]*)/:day(\\d{5}).html",
+      "destination": "/:folder/:day.txt",
+      "permanent": true
+    }
+  ],
   "headers": [
+    {
+      "source": "/(.*)\\.txt",
+      "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
+    },
     {
       "source": "/(.*)",
       "headers": [

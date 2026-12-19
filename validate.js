@@ -2,8 +2,7 @@
 // directly with `node validate.js`.
 //
 // Two jobs:
-//   1. Every .md in Content/ produced its output page; journal entries have
-//      their plain-text copy; text files are US-ASCII.
+//   1. Every public note has output. Journal entries contain only the note body.
 //   2. Each special section's notes match the line format its renderer expects,
 //      and frontmatter is well formed. A typo that would silently drop an entry
 //      from a list fails here, with the file and line number.
@@ -48,13 +47,15 @@ for (const sourcePath of walk(contentRoot).filter((filePath) => filePath.toLower
   const relativePath = path.relative(contentRoot, sourcePath);
   if (md.isHiddenContent(relativePath)) continue;
   const outputPath = path.join(outputRoot, path.dirname(relativePath), outputName(path.basename(relativePath), relativePath));
-  if (!fs.existsSync(outputPath)) fail(`Missing output: ${relativePath}`);
-  if (isJournalPath(relativePath) && path.basename(relativePath).toLowerCase() !== 'index.md' && !fs.existsSync(outputPath.replace(/\.html$/i, '.txt'))) {
-    fail(`Missing journal text file: ${relativePath}`);
-  }
-  const textPath = outputPath.replace(/\.html$/i, '.txt');
-  if (fs.existsSync(textPath) && fs.readFileSync(textPath).some(byte => byte > 127)) {
-    fail(`Not US-ASCII: ${relativePath}`);
+  if (!fs.existsSync(outputPath)) { fail(`Missing output: ${relativePath}`); continue; }
+  if (isJournalPath(relativePath) && path.basename(relativePath).toLowerCase() !== 'index.md') {
+    const note = md.parseProperties(fs.readFileSync(sourcePath, 'utf8'));
+    if (!outputPath.endsWith('.txt') || fs.readFileSync(outputPath, 'utf8') !== note.body) {
+      fail(`Journal entry must be plain text: ${relativePath}`);
+    }
+    if (fs.existsSync(outputPath.replace(/\.txt$/, '.html')) || fs.existsSync(outputPath + '.html')) {
+      fail(`Unexpected journal reader: ${relativePath}`);
+    }
   }
 }
 

@@ -1,6 +1,6 @@
 .album-list { margin: 0; padding: 0; list-style: none; }
 .album-list li + li { margin-top: .9rem; }
-.album-name { font-weight: 600; }
+.album-name { font-size: 1.25rem; }
 .album-artist, .album-note { display: block; font-size: .95rem; }
 .album-artist { font-style: italic; color: var(--muted); }
 .album-note { margin-top: .2rem; }

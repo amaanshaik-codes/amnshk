@@ -10,7 +10,7 @@ Keep writing in Markdown. Nothing in `public/` needs manual editing.
 
 - **Journal** — Save `DD-MM-YYYY.md` in `Journal Entries/`. A timestamp on the
   first line is optional. The filename determines the day number, month,
-  adjacent entries and latest entry on the homepage.
+  plain-text URL and latest entry on the homepage.
 - **Books** — Put one Markdown file per book in `books/`. Start with a title
   and `By Author Name` on the next line, or use frontmatter. Use `##` for
   chapter headings. Two or more chapters get jump links.

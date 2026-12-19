@@ -5,7 +5,7 @@
 module.exports = (ctx) => {
   const {
     fs, path, escapeHtml, parseProperties, markdownTitle, outputName,
-    displayName, folderDisplayName, publicLabel, isTextOutput, urlPath,
+    displayName, folderDisplayName, publicLabel, urlPath,
     sortEntries,
   } = ctx;
 
@@ -22,10 +22,8 @@ module.exports = (ctx) => {
       const note = parseProperties(sourceText);
       const destinationName = outputName(entry.name, relativePath);
       const destinationPath = path.join(relativeDir, destinationName);
-      const linkPath = isTextOutput(entry.name, relativePath) ? `${destinationPath}.html` : destinationPath;
       const title = markdownTitle(note.body, publicLabel(displayName(entry.name)), note.fields);
-      const kind = isTextOutput(entry.name, relativePath) ? 'plain text' : 'page';
-      return `<li class="folder-entry"><a class="folder-entry-link EXEC" href="${urlPath(linkPath)}"><span class="folder-entry-title">${escapeHtml(title)}</span><span class="folder-entry-kind">${kind}</span></a></li>`;
+      return `<li class="folder-entry"><a class="folder-entry-link EXEC" href="${urlPath(destinationPath)}"><span class="folder-entry-title">${escapeHtml(title)}</span><span class="folder-entry-kind">page</span></a></li>`;
     });
     return `<ul class="folder-list">${items.join('')}</ul>`;
   }

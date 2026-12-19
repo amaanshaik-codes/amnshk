@@ -14,7 +14,7 @@
 module.exports = (ctx) => {
   const {
     fs, path, escapeHtml, parseProperties, publicLabel,
-    displayName, folderDisplayName, outputName, isTextOutput, urlPath,
+    displayName, folderDisplayName, outputName, urlPath,
     sortEntries,
   } = ctx;
 
@@ -101,7 +101,7 @@ module.exports = (ctx) => {
         return { title: publicLabel(folderDisplayName(entry.name)), href: urlPath(relativePath) + '/' };
       }
       const destinationName = outputName(entry.name, relativePath);
-      const linkPath = isTextOutput(entry.name, relativePath) ? `${path.join(relativeDir, `${destinationName}.html`)}` : path.join(relativeDir, destinationName);
+      const linkPath = path.join(relativeDir, destinationName);
       const sourceText = fs.readFileSync(path.join(sourceDir, entry.name), 'utf8');
       const { title, author } = bookMeta(sourceText, publicLabel(displayName(entry.name)));
       return { title, author, href: urlPath(linkPath) };

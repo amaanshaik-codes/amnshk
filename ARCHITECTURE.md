@@ -12,15 +12,15 @@ This document explains how the site works in plain English, for someone who isn'
 
 3. **Vercel detects the push** and starts a build. It runs `npm run build`, which executes `node build.js`. The build runs `validate.js` at the end, so a note in the wrong shape stops the deploy with a `file:line` message instead of quietly disappearing from its list.
 
-4. **`build.js` reads the public Markdown files** in `Content/`, converts each one to HTML, and writes the result into the `public/` folder. It also:
-   - Copies static assets (fonts, badges, favicon and beetle illustration) into `public/`
+4. **`build.js` reads the public Markdown files** in `Content/` and writes the site to `public/`. Journal entries become UTF-8 text files. Other pages use HTML. The script also does the following.
+   - Copies static assets (badges, favicon and beetle illustration) into `public/`
    - Joins `styles/*.css` into a single stylesheet (`style.<hash>.css`)
    - Creates index pages for each folder (like a table of contents)
    - Builds special pages: Tags, File Tree, 404, Home
 
 5. **Vercel deploys the `public/` folder** as a static website. Every file in `public/` becomes a URL on your live site.
 
-6. **When someone visits a page**, their browser downloads the HTML, the CSS file, and the Lora fonts used on that page. The visitor counter (in the footer) makes one extra request to `/api/visitors` to get the current count as an SVG image.
+6. **When someone visits an HTML page**, their browser loads the stylesheet and uses a local serif font. The footer requests the visitor counter image from `/api/visitors`. Journal entries load as plain text with no stylesheet, navigation or visitor counter.
 
 7. **No server-side code runs on page load** — everything is pre-built static files. The only live endpoint is `/api/visitors`, which is a tiny serverless function that increments a counter in Upstash Redis and returns an SVG.
 
@@ -31,14 +31,14 @@ This document explains how the site works in plain English, for someone who isn'
 | Path | Purpose |
 |------|---------|
 | `Content/` | **Your source content.** All Markdown files live here. Subfolders become site sections. Start with `Content/README.md`. |
-| `Content/Journal Entries/` | Daily journal entries. Filenames are dates (e.g., `17-11-2026.md`). The build converts each to a page named by "day of life" (e.g., `07768.html`). |
+| `Content/Journal Entries/` | Daily journal entries. Filenames are dates (e.g., `17-11-2026.md`). The day of life sets the filename (e.g., `07768.txt`). The archive stays at `/Journal%20Entries/`. |
 | `Content/Readings/` | Category index files (e.g., `People.md`, `Psychology.md`). The build groups links by their title. Letter headings are optional. |
 | `Content/books/` | Full book texts as Markdown. Each book is one large `.md` file. |
 | `Content/What's Bad About/` | An archive of short essays. The home page shows the essay count. |
 | `Content/Films.md`, `Games.md`, `music.md`, `links.md` | Catalogues of films, games, albums and websites with their notes. |
 | `Content/Welcome.md` | The introduction on the home page. The build also keeps `/welcome.html` available. |
 | `README.md` in any folder | Notes to yourself about how that folder is written. Never published. Anything whose name starts with `.` is hidden the same way. |
-| Empty Markdown notes | The page URL still works and shows an empty-entry message. Listings skip notes with no body after removing frontmatter and HTML comments. Prefix private notes or folders with a dot to keep them out of the build entirely. |
+| Empty Markdown notes | The URL still works. HTML pages show an empty-entry message and journal files stay empty. Listings skip notes with no body after removing frontmatter and HTML comments. Prefix private notes or folders with a dot to keep them out of the build entirely. |
 | `public/` | **Generated output.** This is what gets deployed. Do not edit files here — they are overwritten on every build. |
 | `build.js` | **The build script.** Reads `Content/`, writes `public/`. Wires the pieces below together. |
 | `lib/catalogue.js` | Shared alphabetical grouping and unique link targets for catalogue items. |
@@ -49,11 +49,11 @@ This document explains how the site works in plain English, for someone who isn'
 | `renderers/` | One small module per kind of page (`readings.js`, `music.js`, `books.js`, ...), each documenting its section's line format. |
 | `styles/` | The stylesheet, split by section (`base.css`, `readings.css`, `music.css`, `mobile.css`). |
 | `api/visitors.js` | Serverless function. Called by the footer image. Increments counter, returns SVG badge. |
-| `assets/fonts/` | Self-hosted Lora variable font (normal + italic). Licensed under SIL OFL. |
+| `assets/fonts/` | Original Lora files and SIL OFL license, retained in the repository. The build uses system fonts. |
 | `assets/badges/` | Small pixel-art badges shown in the footer. |
 | `vercel.json` | Vercel configuration: build command, output directory, security headers, cache rules. |
 | `package.json` | Run `npm run serve` for a local preview and `npm test` to check Markdown, rebuild, validate notes and check generated pages. No npm dependencies. |
-| `validate.js` | Post-build check: every `.md` has an output file; journal entries have `.txt` copies; each section's notes match its line format; frontmatter is readable. |
+| `validate.js` | Post-build check: every `.md` has an output file; journal files match their source body and have no HTML reader; each section's notes match its line format; frontmatter is readable. |
 | `dev-server.js` | Local preview on http://localhost:3000 that rebuilds when `Content/` changes. |
 | `markdown.test.js` | Unit tests for the Markdown engine. |
 | `publishing.test.js` | Builds a temporary vault three times to check that adding and removing notes updates the site. |
@@ -76,7 +76,7 @@ This document explains how the site works in plain English, for someone who isn'
 | Section | Folder name match | Custom rendering |
 |---------|-------------------|------------------|
 | Home | `Welcome.md` | `renderers/home.js` builds the contents list and calculates counts using the section renderers. New public top-level items follow the known sections in alphabetical order. |
-| Journal | `journal`, `journalish`, `journal entries` | `renderers/journal.js` groups the day numbers by month. Each entry links to the adjacent written days and its plain-text version. The latest entry supplies a short linked preview on the home page. |
+| Journal | `journal`, `journalish`, `journal entries` | `renderers/journal.js` groups the day numbers by month. All entry links point to the plain `.txt` body, including tags, the file tree, wikilinks and the homepage preview. Use the browser’s Back button to return. The local server and Vercel redirect old five-digit HTML bookmarks to the text files. |
 | Readings | `readings` | `renderers/readings.js` counts articles per category and keeps letter groups together. Either `index.md` or `Index.md` supplies the introduction. |
 | Books | `books` or `book` | `renderers/books.js` displays titles and bylines in the index and reader. It preserves printed numbers and line breaks. Use `##` for chapter headings. Older books can use a divider followed by a number word or a plain numbered chapter line. The reader creates jump links when it recognizes at least two chapters. |
 | Films, Games, Links | Top-level `Films.md`, `Games.md`, `links.md` | `renderers/catalogue.js` keeps notes under their titles. Games sort by title and get letter jump links. Films and websites keep their written order. |
@@ -95,7 +95,7 @@ The build recreates this index from scratch. Removing the last item with a tag a
 
 ### Layout and typography
 
-The home page uses a larger masthead, an illustration from `assets/beetle.svg` and a two-column contents list with dotted leaders. Each inner page has a smaller masthead, a single page heading and a link to its parent section when there is one. The section link is a regular URL, so it also works on a fresh tab.
+The home page uses a larger masthead, an illustration from `assets/beetle.svg` and a two-column contents list with dotted leaders. Each inner HTML page has a smaller masthead, a single page heading and a link to its parent section when there is one. The section link is a regular URL, so it also works on a fresh tab.
 
 The `.site-shell` sets the full width for the header, archives and footer. The narrower `.reader` column is for continuous prose. Music and Readings use CSS columns so the same HTML can flow down a single column on phones. `styles/mobile.css` controls the narrower layouts.
 
@@ -113,7 +113,7 @@ The `.site-shell` sets the full width for the header, archives and footer. The n
 
 ### In the browser
 
-The generated pages need no JavaScript. Links, chapter jumps, the journal archive and the latest entry work in HTML alone. The footer requests `/api/visitors` once as an image. The server returns the updated count with `Cache-Control: no-store`. Local preview uses the same SVG drawing with a count of zero and never contacts Redis.
+The generated pages need no JavaScript. Links, chapter jumps, the journal archive and the latest entry preview work in HTML alone. The footer requests `/api/visitors` once as an image. The server returns the updated count with `Cache-Control: no-store`. Local preview uses the same SVG drawing with a count of zero and never contacts Redis.
 
 ### On the server (Vercel serverless function)
 
@@ -138,7 +138,7 @@ The generated pages need no JavaScript. Links, chapter jumps, the journal archiv
 | Want to change… | Edit this file / location |
 |-----------------|---------------------------|
 | **Site colours** | `styles/base.css` → `:root` variables (`--surface`, `--text`, `--link`, `--hover`, `--muted`, `--ink`, `--rule`) |
-| **Fonts** | Replace `assets/fonts/lora_normal.woff2` and `lora_italic.woff2`, update `@font-face` in `styles/base.css`, update `OFL.txt` |
+| **Fonts** | Set `--font-serif` in `styles/base.css`. Journal entries use the browser’s plain-text font. |
 | **Font weights used** | `styles/base.css` → body, headings, masthead and link rules |
 | **Column width** | `styles/base.css` → `--content-w` (archives, `51rem`) and `--measure` (prose, `42rem`) |
 | **Gutter/padding** | `styles/base.css` → `--gutter` (default `1.5rem`); mobile override in `styles/mobile.css` |
@@ -187,7 +187,7 @@ public/ (static site)
 Vercel deploys public/ → live URLs
        │
        ▼
-Browser loads HTML + style.<hash>.css + Lora fonts
+Browser loads HTML + style.<hash>.css or a journal .txt file
        │
        ▼
 Footer <img src="/api/visitors"> → serverless function → Upstash Redis → SVG badge

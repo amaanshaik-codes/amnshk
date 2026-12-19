@@ -21,7 +21,7 @@ module.exports = (ctx) => {
   }
 
   function journalHref(dir, day) {
-    return urlPath(path.join(dir, formatDay(day) + '.html'));
+    return urlPath(path.join(dir, formatDay(day) + '.txt'));
   }
 
   function renderJournalListing(sourceDir, relativeDir) {
@@ -35,22 +35,6 @@ module.exports = (ctx) => {
     if (!months.size) return '<p>No journal entries yet.</p>';
     return '<p class="archive-key">Each number marks a day of my life.</p>' +
       Array.from(months, ([month, items]) => `<h2 class="month">${month}</h2><ul class="journal-list">${items.join('')}</ul>`).join('');
-  }
-
-  function journalPage(sourceDir, relativeDir, name, note) {
-    const entries = journalEntries(sourceDir);
-    const index = entries.findIndex(item => item.entry.name === name);
-    const day = dayFromName(name);
-    if (day === null) throw new Error(`${relativeDir}/${name} needs a valid journal date or day number`);
-    const number = formatDay(day);
-    const date = dateFormat.format(dayToDate(day));
-    const title = note.fields.title || `Day ${number}`;
-    const adjacent = (item, label) => item ? `<a href="${journalHref(relativeDir, item.day)}">${label}</a>` : '<span></span>';
-    const pager = `<nav class="pager" aria-label="Journal entries">${adjacent(entries[index + 1], '← Older')}<a href="${urlPath(path.join(relativeDir, number + '.txt'))}">Plain text</a>${adjacent(entries[index - 1], 'Newer →')}</nav>`;
-    const timestamp = note.body.trim().match(dateLine);
-    const body = timestamp ? note.body.trim().slice(timestamp[0].length) : note.body;
-    const dateline = timestamp ? timestamp[1] : date;
-    return { title, body: `<article class="reader"><p class="dateline">${escapeHtml(dateline)}</p>${ctx.markdownToHtml(body, relativeDir)}${pager}</article>` };
   }
 
   function latestJournal(contentRoot) {
@@ -67,5 +51,5 @@ module.exports = (ctx) => {
     return `<aside class="latest"><strong>Latest journal entry</strong> &nbsp; <a href="${journalHref(dir.name, day)}">Day ${formatDay(day)}</a> &middot; ${dateFormat.format(dayToDate(day))}${snippet ? `<p>${escapeHtml(snippet)}</p>` : ''}</aside>`;
   }
 
-  return { journalEntries, renderJournalListing, journalPage, latestJournal };
+  return { journalEntries, renderJournalListing, latestJournal };
 };

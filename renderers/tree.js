@@ -46,12 +46,7 @@ module.exports = (ctx) => {
       if (entry.name.toLowerCase().endsWith('.md')) {
         const destinationName = outputName(entry.name, relativePath);
         const publicPath = path.join(relativeDir, destinationName);
-        // The tree is a source listing: journal entries link to their plain-text
-        // file, everything else to its page.
-        const linkPath = inJournal
-          ? publicPath.replace(/\.html$/i, '.txt')
-          : publicPath;
-        lines.push(`${prefix}<a class="EXEC" href="${urlPath(linkPath)}">${escapeHtml(inJournal ? displayName(destinationName) : displayName(entry.name))}</a></span>`);
+        lines.push(`${prefix}<a class="EXEC" href="${urlPath(publicPath)}">${escapeHtml(inJournal ? displayName(destinationName) : displayName(entry.name))}</a></span>`);
       }
     });
 

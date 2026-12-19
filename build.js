@@ -78,7 +78,7 @@ md.setContentLinkResolver((relativePath) => {
   const fileName = path.basename(relative);
   const destinationName = md.outputName(fileName, relative);
   const destinationPath = path.join(path.dirname(relative), destinationName);
-  return md.urlPath(md.isTextOutput(fileName, relative) ? `${destinationPath}.html` : destinationPath);
+  return md.urlPath(destinationPath);
 });
 
 function findContentFile(target) {
@@ -101,15 +101,6 @@ function findContentFile(target) {
   };
   walk(contentRoot);
   return matches[0] || null;
-}
-
-function toUsAscii(value) {
-  const replacements = {
-    '\u201c': '"', '\u201d': '"', '\u2018': "'", '\u2019': "'", '\u2013': '-', '\u2014': '--',
-    '\u2026': '...', '\u2022': '*', '\u2192': '->', '\u2190': '<-', '\u00a9': '(c)', '\u2122': '(tm)'
-  };
-  const normalized = value.replace(/[\u201c\u201d\u2018\u2019\u2013\u2014\u2026\u2022\u2192\u2190\u00a9\u2122]/g, (character) => replacements[character]);
-  return normalized.normalize('NFKD').replace(/[^\x00-\x7F]/g, '?');
 }
 
 function renderTagLinks(tags) {
@@ -145,7 +136,6 @@ function layout(title, body, currentPath = '/', tags = []) {
   <meta property="og:description" content="${description}">
   <meta property="og:type" content="website">
   <title>${md.escapeHtml(title)} \u00b7 AMNSHK</title>
-  <link rel="preload" href="/fonts/lora_normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.${CSS_HASH}.css">
 </head>
 <body>
@@ -199,50 +189,42 @@ function buildFolder(sourceDir, relativeDir = '') {
     const note = md.parseProperties(sourceText);
     listedNotes.set(relativePath, Boolean(note.body.trim()));
     const href = md.urlPath(path.join(relativeDir, destinationName));
-    if (md.isTextOutput(entry.name, relativePath)) {
-      const text = toUsAscii(note.body);
-      fs.writeFileSync(destinationPath, text, 'ascii');
-      const readerPath = `${destinationPath}.html`;
-      const readerTitle = md.markdownTitle(note.body, md.publicLabel(md.displayName(entry.name)), note.fields);
-      const readerBody = `<article class="reader">${md.markdownToHtml(text, relativeDir)}</article>`;
-      const tags = renderers.indexNote({ relativePath, note, title: readerTitle, href: href + '.html' });
-      fs.writeFileSync(readerPath, layout(readerTitle, readerBody, href, tags));
-    } else {
-      const fallback = md.publicLabel(md.displayName(entry.name));
-      let title = md.markdownTitle(note.body, fallback, note.fields);
-      const kind = md.displayName(relativePath).toLowerCase();
-      let body, author, items;
-      if (!note.body.trim()) {
-        body = '<p class="archive-key">This entry is empty. <a href="/">Return home</a></p>';
-      } else if (md.isJournalPath(relativeDir)) {
-        ({ title, body } = renderers.journalPage(sourceDir, relativeDir, entry.name, note));
-      } else if (md.isMusicFile(entry.name, relativePath)) {
-        const parsed = renderers.parseAlbums(sourceText);
-        items = parsed.albums;
-        body = renderers.renderMusicPage(sourceText, parsed);
-      } else if (md.isReadingsPath(relativeDir)) {
-        const parsed = renderers.parseReadings(note.body);
-        items = parsed.entries;
-        body = renderers.renderReadingCategory(note.body, relativeDir, parsed);
-      } else if (md.isBooksPath(relativeDir)) {
-        ({ title, body, author } = renderers.renderBook(sourceText, fallback, relativeDir));
-      } else if (['films', 'games', 'links'].includes(kind)) {
-        const parsed = renderers.catalogue(note.body, kind);
-        items = parsed.items;
-        body = renderers.renderCatalogue(note.body, kind, parsed);
-      } else {
-        const content = md.isArticlesPath(relativeDir) ? renderers.sortArticleLinks(note.body) : note.body;
-        const prose = content.replace(/^\s*#\s+([^\n]+)(?:\n|$)/, (line, text) => text.trim() === title ? '' : line);
-        body = `<article class="reader">${md.markdownToHtml(prose, relativeDir)}</article>`;
-      }
-      const tags = renderers.indexNote({ relativePath, note, href, title, author, items });
-      fs.writeFileSync(destinationPath, layout(title, body, href, tags));
-      // The plain-text file is still published, and is what the file tree links to.
-      if (md.isJournalPath(relativeDir)) {
-        const day = dayFromName(entry.name);
-        if (day !== null) fs.writeFileSync(path.join(outputDir, `${formatDay(day)}.txt`), toUsAscii(note.body), 'ascii');
-      }
+    if (md.isJournalPath(relativeDir)) {
+      // Keep the source line breaks and Unicode. The archive and tags point
+      // straight to this file, so no page template or scripts run on a note.
+      const title = note.fields.title || `Day ${md.displayName(destinationName)}`;
+      renderers.indexNote({ relativePath, note, title, href });
+      fs.writeFileSync(destinationPath, note.body, 'utf8');
+      continue;
     }
+
+    const fallback = md.publicLabel(md.displayName(entry.name));
+    let title = md.markdownTitle(note.body, fallback, note.fields);
+    const kind = md.displayName(relativePath).toLowerCase();
+    let body, author, items;
+    if (!note.body.trim()) {
+      body = '<p class="archive-key">This entry is empty. <a href="/">Return home</a></p>';
+    } else if (md.isMusicFile(entry.name, relativePath)) {
+      const parsed = renderers.parseAlbums(sourceText);
+      items = parsed.albums;
+      body = renderers.renderMusicPage(sourceText, parsed);
+    } else if (md.isReadingsPath(relativeDir)) {
+      const parsed = renderers.parseReadings(note.body);
+      items = parsed.entries;
+      body = renderers.renderReadingCategory(note.body, relativeDir, parsed);
+    } else if (md.isBooksPath(relativeDir)) {
+      ({ title, body, author } = renderers.renderBook(sourceText, fallback, relativeDir));
+    } else if (['films', 'games', 'links'].includes(kind)) {
+      const parsed = renderers.catalogue(note.body, kind);
+      items = parsed.items;
+      body = renderers.renderCatalogue(note.body, kind, parsed);
+    } else {
+      const content = md.isArticlesPath(relativeDir) ? renderers.sortArticleLinks(note.body) : note.body;
+      const prose = content.replace(/^\s*#\s+([^\n]+)(?:\n|$)/, (line, text) => text.trim() === title ? '' : line);
+      body = `<article class="reader">${md.markdownToHtml(prose, relativeDir)}</article>`;
+    }
+    const tags = renderers.indexNote({ relativePath, note, href, title, author, items });
+    fs.writeFileSync(destinationPath, layout(title, body, href, tags));
   }
 
   if (!relativeDir) return; // The home page is built from Welcome.md below.
@@ -280,16 +262,6 @@ for (const [badge] of badges) {
 fs.copyFileSync(path.join(root, 'assets', 'beetle.svg'), path.join(outputRoot, 'beetle.svg'));
 const faviconSource = path.join(root, 'assets', 'favicon.svg');
 if (fs.existsSync(faviconSource)) fs.copyFileSync(faviconSource, path.join(outputRoot, 'favicon.svg'));
-// Lora, self-hosted so every device gets the same face. Lora is licensed under
-// the SIL Open Font License; OFL.txt travels with the font files.
-const fontsSourceDir = path.join(root, 'assets', 'fonts');
-const fontsOutputDir = path.join(outputRoot, 'fonts');
-if (fs.existsSync(fontsSourceDir)) {
-  fs.mkdirSync(fontsOutputDir, { recursive: true });
-  for (const file of fs.readdirSync(fontsSourceDir)) {
-    fs.copyFileSync(path.join(fontsSourceDir, file), path.join(fontsOutputDir, file));
-  }
-}
 // The stylesheet is one file for the whole site instead of 23KB of inline CSS on
 // every page, so it downloads once and is reused for every later navigation.
 fs.writeFileSync(path.join(outputRoot, `style.${CSS_HASH}.css`), SITE_CSS);

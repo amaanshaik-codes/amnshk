@@ -6,7 +6,7 @@
   .footer-meta { justify-content: center; }
 }
 @media (max-width: 40rem) {
-  body { font-size: 1rem; }
+  body { font-size: 1.125rem; }
   .site-shell { padding-top: 1rem; }
   .home .masthead { font-size: 2.85rem; }
   .byline { font-size: .95rem; }
@@ -14,16 +14,15 @@
   main { margin: 1.3rem 0; }
   .welcome { display: block; }
   .welcome img { float: right; width: 25%; max-width: 100px; margin: .2rem 0 .3rem .7rem; }
-  .welcome p + p { font-size: .95rem; }
+  .welcome p + p { font-size: 1rem; }
   .contents ul { grid-template-columns: 1fr; gap: 0; }
   .contents h2 { margin: 1.2rem 0 .55rem; }
-  .contents a { padding-block: .29rem; font-size: 1.06rem; }
+  .contents a { padding-block: .38rem; font-size: 1.125rem; }
   .latest { padding-inline: 0; margin-top: 1.15rem; }
   .latest strong { display: block; }
   .album-index, .readings-category, .readings-index { columns: 1; }
   .journal-list { grid-template-columns: repeat(auto-fill, minmax(7.2rem,1fr)); }
   .journal-list a { gap: .45rem; }
-  .pager { font-size: .9rem; }
   .tree { font-size: .85rem; padding: .6rem; white-space: pre-wrap; }
   .footer-meta { gap: .25rem; flex-direction: column; }
   .badges { max-width: 23rem; }
