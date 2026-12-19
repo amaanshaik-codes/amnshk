@@ -154,7 +154,7 @@ function layout(title, body, currentPath = '/', tags = []) {
     <div class="footer-rule" aria-hidden="true"></div>
     <div class="footer-inner">
       <div class="footer-meta">
-        <p>Email: <a href="mailto:amaanshaik.work@gmail.com">amaanshaik.work@gmail.com</a></p>
+        <p>Email: <a href="mailto:amaanshaik@tutamail.com">amaanshaik@tutamail.com</a></p>
         <p>Last updated: ${builtAt}</p>
       </div>
       <div class="badges" aria-label="Web badges">

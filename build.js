@@ -159,7 +159,7 @@ function layout(title, body, currentPath = '/', tags = []) {
   </header>
   ${content}
   <footer>
-    <div class="contact"><a href="mailto:amaanshaik.work@gmail.com">amaanshaik.work@gmail.com</a>
+    <div class="contact"><a href="mailto:amaanshaik@tutamail.com">amaanshaik@tutamail.com</a>
       <span>Updated ${builtAt}</span></div>
     <div class="badges">
       ${badges.map(([file, label]) => `<img src="/badges/${file}" width="108" height="24" alt="${label}">`).join('')}
