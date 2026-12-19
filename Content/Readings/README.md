@@ -13,7 +13,7 @@ these are the people that i have read about, admired or hated.
 ```
 
 - A link may be bare (`[Title](url)`) or bulleted (`- [Title](url)`).
-- Text after the link on the same line is kept beside it as a small muted note.
+- Text after the link on the same line is kept beside it as a small note.
 - Append links in any order. The build sorts and groups them by title.
 - Put introductory prose above the first entry or letter heading. Once the list
   begins, the build reports malformed lines with the filename and line number.

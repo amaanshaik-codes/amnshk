@@ -137,7 +137,7 @@ The generated pages need no JavaScript. Links, chapter jumps, the journal archiv
 
 | Want to change… | Edit this file / location |
 |-----------------|---------------------------|
-| **Site colours** | `styles/base.css` → `:root` variables (`--surface`, `--text`, `--link`, `--hover`, `--muted`, `--ink`, `--rule`) |
+| **Site colours** | `styles/base.css` → `:root` variables (`--surface`, `--text`, `--link`, `--hover`, `--ink`, `--rule`) |
 | **Fonts** | Set `--font-serif` in `styles/base.css`. Journal entries use the browser’s plain-text font. |
 | **Font weights used** | `styles/base.css` → body, headings, masthead and link rules |
 | **Column width** | `styles/base.css` → `--content-w` (archives, `51rem`) and `--measure` (prose, `42rem`) |

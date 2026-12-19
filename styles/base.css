@@ -5,7 +5,6 @@
   --ink: #182749;
   --link: #0000bb;
   --hover: #ffed93;
-  --muted: #615c52;
   --rule: #857f71;
   --font-serif: 'Times New Roman', Times, serif;
   --content-w: 51rem;
@@ -53,7 +52,7 @@ header a, .breadcrumbs a, .footer-meta a { color: var(--link); }
 li:target { background-color: #fff1b9; }
 .breadcrumbs { margin-bottom: .4rem; }
 .breadcrumbs::before { content: '← '; }
-.dateline, .archive-key { font-style: italic; color: var(--muted); margin: -.65rem auto 1.6rem; }
+.dateline, .archive-key { font-style: italic; color: var(--text); margin: -.65rem auto 1.6rem; }
 
 /* Home */
 .welcome { display: flex; gap: 1.9rem; align-items: center; padding-inline: 1rem; }
@@ -67,7 +66,7 @@ li:target { background-color: #fff1b9; }
 .contents li::before { content: '•'; color: var(--ink); }
 .contents a { font-size: 1.22rem; }
 .leader, .readings-index li::before { flex: 1; border-bottom: 1px dotted var(--rule); }
-.total, .readings-count { font-size: .95rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.total, .readings-count { font-size: .95rem; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .latest { margin-top: 1.8rem; border-top: 1px solid var(--rule); padding: 1.1rem 1rem 0; text-align: center; font-size: 1.0625rem; }
 .latest strong { color: var(--ink); }
 .latest p { max-width: 39rem; margin: .4rem auto 0; font-style: italic; text-wrap: pretty; }
@@ -80,7 +79,7 @@ li:target { background-color: #fff1b9; }
 .journal-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem,1fr)); gap: .4rem 1rem; padding: 0; list-style: none; }
 .journal-list a { text-decoration: none; display: flex; gap: .65rem; align-items: baseline; padding-block: .2rem; }
 .journal-list span { font: 1.1rem 'Courier New', monospace; text-decoration: underline; text-underline-offset: .15em; }
-.journal-list time { font-size: .88rem; color: var(--muted); }
+.journal-list time { font-size: .88rem; color: var(--text); }
 .book-viewer p.short { margin: 0; line-height: 1.55; }
 .book-viewer .short + .prose { margin-top: 1rem; }
 .book-viewer p.prose + p.prose { text-indent: 1.5em; }
@@ -89,7 +88,7 @@ li:target { background-color: #fff1b9; }
 .archive-list, .plain-list, .tag-list, .folder-list { max-width: var(--measure); margin: 1rem auto; padding-left: 1.3rem; }
 .archive-list li, .tag-list li, .folder-list li { margin: .6rem 0; }
 .archive-list .item-note { display: block; }
-.item-note, .folder-entry-kind { color: var(--muted); font-size: .95rem; }
+.item-note, .folder-entry-kind { color: var(--text); font-size: .95rem; }
 .folder-entry-link { display: flex; justify-content: space-between; }
 .chapters { margin: 0 auto 2rem; padding: .6rem 0; border-block: 1px solid var(--rule); font-size: .95rem; }
 .chapters a { min-width: 1.2em; text-align: center; }
@@ -108,12 +107,12 @@ li:target { background-color: #fff1b9; }
 .tree .DIR { font-weight: bold; }
 .tree .EXEC { color: var(--text); text-decoration-color: var(--rule); }
 .letter-index { columns: 2 16rem; list-style: none; padding: 0; }
-.letter-mark { display: inline-block; width: 1.5rem; color: var(--muted); }
+.letter-mark { display: inline-block; width: 1.5rem; color: var(--text); }
 
 /* Colophon */
 footer { border-top: 4px double var(--ink); padding-top: .95rem; text-align: center; font-size: .95rem; }
 .footer-meta, .badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem; }
-.footer-meta { justify-content: space-between; color: var(--muted); }
+.footer-meta { justify-content: space-between; color: var(--text); }
 .footer-meta p { margin: 0; }
 .badges { margin: 1.05rem auto .8rem; }
 .badge img, .visit-counter img { display: block; margin: auto; }
@@ -159,6 +158,6 @@ th { border-bottom: 1px solid var(--text); font-weight: bold; }
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   tr { padding: .6rem 0; border-bottom: 1px dotted var(--text); }
   td { padding: .15rem 0; border: 0; }
-  td::before { content: attr(data-label); display: block; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  td::before { content: attr(data-label); display: block; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text); }
   td:empty { display: none; }
 }

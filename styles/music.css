@@ -2,5 +2,5 @@
 .album-list li + li { margin-top: .9rem; }
 .album-name { font-size: 1.25rem; }
 .album-artist, .album-note { display: block; font-size: .95rem; }
-.album-artist { font-style: italic; color: var(--muted); }
+.album-artist { font-style: italic; color: var(--text); }
 .album-note { margin-top: .2rem; }
