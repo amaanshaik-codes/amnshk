@@ -6,21 +6,21 @@ This document explains how the site works in plain English, for someone who isn'
 
 ## 1. What happens, step by step, from git push to a live page
 
-1. **You write content** in the `Content/` folder as Markdown files (`.md`). Each section's `README.md` (or `index.md`) says exactly how its lines should look.
+1. **You write content** in the `Content/` folder as Markdown files (`.md`). A section’s `README.md` contains writing instructions. Its `index.md` is a public introduction. HTML comments in notes are stripped before rendering.
 
 2. **You commit and push** to GitHub (or whatever Git host you use).
 
 3. **Vercel detects the push** and starts a build. It runs `npm run build`, which executes `node build.js`. The build runs `validate.js` at the end, so a note in the wrong shape stops the deploy with a `file:line` message instead of quietly disappearing from its list.
 
-4. **`build.js` reads every `.md` file** in `Content/`, converts each one to HTML, and writes the result into the `public/` folder. It also:
-   - Copies static assets (fonts, badges, favicon) into `public/`
+4. **`build.js` reads the public Markdown files** in `Content/`, converts each one to HTML, and writes the result into the `public/` folder. It also:
+   - Copies static assets (fonts, badges, favicon and beetle illustration) into `public/`
    - Joins `styles/*.css` into a single stylesheet (`style.<hash>.css`)
    - Creates index pages for each folder (like a table of contents)
    - Builds special pages: Tags, File Tree, 404, Home
 
 5. **Vercel deploys the `public/` folder** as a static website. Every file in `public/` becomes a URL on your live site.
 
-6. **When someone visits a page**, their browser downloads the HTML, the CSS file, and the two Lora font files. The visitor counter (in the footer) makes one extra request to `/api/visitors` to get the current count as an SVG image.
+6. **When someone visits a page**, their browser downloads the HTML, the CSS file, and the Lora fonts used on that page. The visitor counter (in the footer) makes one extra request to `/api/visitors` to get the current count as an SVG image.
 
 7. **No server-side code runs on page load** — everything is pre-built static files. The only live endpoint is `/api/visitors`, which is a tiny serverless function that increments a counter in Upstash Redis and returns an SVG.
 
@@ -32,14 +32,16 @@ This document explains how the site works in plain English, for someone who isn'
 |------|---------|
 | `Content/` | **Your source content.** All Markdown files live here. Subfolders become site sections. Start with `Content/README.md`. |
 | `Content/Journal Entries/` | Daily journal entries. Filenames are dates (e.g., `17-11-2026.md`). The build converts each to a page named by "day of life" (e.g., `07768.html`). |
-| `Content/Readings/` | Category index files (e.g., `People.md`, `Psychology.md`). Each contains links grouped by letter headings (`# A`, `# B`). |
+| `Content/Readings/` | Category index files (e.g., `People.md`, `Psychology.md`). The build groups links by their title. Letter headings are optional. |
 | `Content/books/` | Full book texts as Markdown. Each book is one large `.md` file. |
-| `Content/What's Bad About/` | A collection of short entries, shown as an inline list on the home page and as a two-column archive on its own page. |
-| `Content/Films.md`, `Games.md`, `music.md`, `links.md` | Standalone pages rendered as link lists. |
-| `Content/Welcome.md` | The home page content. |
+| `Content/What's Bad About/` | An archive of short essays. The home page shows the essay count. |
+| `Content/Films.md`, `Games.md`, `music.md`, `links.md` | Catalogues of films, games, albums and websites with their notes. |
+| `Content/Welcome.md` | The introduction on the home page. The build also keeps `/welcome.html` available. |
 | `README.md` in any folder | Notes to yourself about how that folder is written. Never published. Anything whose name starts with `.` is hidden the same way. |
+| Empty Markdown notes | The page URL still works and shows an empty-entry message. Listings skip notes with no body after removing frontmatter and HTML comments. Prefix private notes or folders with a dot to keep them out of the build entirely. |
 | `public/` | **Generated output.** This is what gets deployed. Do not edit files here — they are overwritten on every build. |
 | `build.js` | **The build script.** Reads `Content/`, writes `public/`. Wires the pieces below together. |
+| `lib/catalogue.js` | Shared alphabetical grouping and unique link targets for catalogue items. |
 | `lib/markdown.js` | Text → HTML, file-name → URL, section detection, frontmatter. |
 | `lib/styles.js` | Joins `styles/*.css` into the one stylesheet. |
 | `lib/daycount.js` | Converts dates to "day of life" numbers (born 12 Aug 2005 = day 1). Used for journal entry URLs. |
@@ -50,11 +52,13 @@ This document explains how the site works in plain English, for someone who isn'
 | `assets/fonts/` | Self-hosted Lora variable font (normal + italic). Licensed under SIL OFL. |
 | `assets/badges/` | Small pixel-art badges shown in the footer. |
 | `vercel.json` | Vercel configuration: build command, output directory, security headers, cache rules. |
-| `package.json` | Scripts: `build`, `serve` (local preview), `validate`, `test:markdown`. No dependencies. |
+| `package.json` | Run `npm run serve` for a local preview and `npm test` to check Markdown, rebuild, validate notes and check generated pages. No npm dependencies. |
 | `validate.js` | Post-build check: every `.md` has an output file; journal entries have `.txt` copies; each section's notes match its line format; frontmatter is readable. |
 | `dev-server.js` | Local preview on http://localhost:3000 that rebuilds when `Content/` changes. |
 | `markdown.test.js` | Unit tests for the Markdown engine. |
-| `index.html` (root) | A tiny placeholder shown only before the first build. Replaced by `public/index.html` after build. |
+| `publishing.test.js` | Builds a temporary vault three times to check that adding and removing notes updates the site. |
+| `site.test.js` | Renderer tests and a scan of generated pages for missing internal links, images, jump targets and heading issues. External sites are never contacted. |
+| `index.html` (root) | A placeholder outside the deployment directory. The generated homepage lives in `public/index.html`. |
 
 ---
 
@@ -62,7 +66,7 @@ This document explains how the site works in plain English, for someone who isn'
 
 ### Where things live
 
-- **`build.js`** holds the page shell (`layout()`: head, masthead, nav, footer, inline script) and the build loop.
+- **`build.js`** holds the page shell (`layout()`: head, masthead, page title, parent links and footer) and the build loop.
 - **`lib/markdown.js`** holds the Markdown engine (`markdownToHtml()`, `inlineMarkdown()`), frontmatter (`parseProperties()`), URL naming (`outputName()`), and section tests (`isJournalPath()`, ...).
 - **`renderers/<section>.js`** holds that section's listing/page renderer.
 - **`styles/<section>.css`** holds that section's CSS.
@@ -71,27 +75,29 @@ This document explains how the site works in plain English, for someone who isn'
 
 | Section | Folder name match | Custom rendering |
 |---------|-------------------|------------------|
-| Journal | `journal`, `journalish`, `journal entries` (any spacing) | `renderers/journal.js` — grid of day numbers, newest first |
-| Readings | `readings` | `renderers/readings.js` — index + two-column letter groups |
-| Books | `books` or `book` | `renderers/books.js` — two-column list + `book-viewer` CSS class |
-| Music | `music.md` file | `renderers/music.js` — two-column album catalogue |
-| Articles | `articles` | `renderers/articles.js` — simple bullet list |
-| What's Bad About | `what's bad about` / `whats bad about` | `renderers/bad-about.js` — home inline strip + archive |
-| Generic folder | anything else | `renderers/generic.js` — folder entries with kind labels |
+| Home | `Welcome.md` | `renderers/home.js` builds the contents list and calculates counts using the section renderers. New public top-level items follow the known sections in alphabetical order. |
+| Journal | `journal`, `journalish`, `journal entries` | `renderers/journal.js` groups the day numbers by month. Each entry links to the adjacent written days and its plain-text version. The latest entry supplies a short linked preview on the home page. |
+| Readings | `readings` | `renderers/readings.js` counts articles per category and keeps letter groups together. Either `index.md` or `Index.md` supplies the introduction. |
+| Books | `books` or `book` | `renderers/books.js` displays titles and bylines in the index and reader. It preserves printed numbers and line breaks. Use `##` for chapter headings. Older books can use a divider followed by a number word or a plain numbered chapter line. The reader creates jump links when it recognizes at least two chapters. |
+| Films, Games, Links | Top-level `Films.md`, `Games.md`, `links.md` | `renderers/catalogue.js` keeps notes under their titles. Games sort by title and get letter jump links. Films and websites keep their written order. |
+| Music | Top-level `music.md` | `renderers/music.js` sorts albums and keeps artists and listening notes with the album title. |
+| Articles | `articles` | `renderers/articles.js` lists articles and subfolders. |
+| What's Bad About | `what's bad about` or `whats bad about` | `renderers/bad-about.js` uses file names as short archive labels. The individual page uses the full title. |
+| Other folders | Any other name | `renderers/generic.js` lists folders and pages with type labels. |
 
-### CSS classes that trigger special layouts
+The shared `isListed()` helper in `build.js` decides which files can appear in a listing. The catalogue renderers and validation use `parseLinkLine()` in `lib/markdown.js` so a URL containing parentheses is read consistently.
 
-| Class | Used on | Effect |
-|-------|---------|--------|
-| `.text-viewer` | Journal entries, generic Markdown pages | Standard reading column (52rem max, 1.8 line-height) |
-| `.book-viewer` | Book pages | Wider measure, 1.85 line-height, printed-page indents (`.prose`), `.short` for contents lines |
-| `.journal-list` | Journal index | CSS grid of day-number links |
-| `.readings-category` | Readings category page | Two columns, letter headings (`.readings-letter`), bullet/non-bullet items |
-| `.album-index` | Music page | Two explicit CSS grid columns, unbreakable letter groups |
-| `.two-col-list` | Books index, What's Bad About archive | Two-column bullet list with muted secondary text (`.item-note`) |
-| `.folder-list` | Generic folder index | List with title + kind label |
-| `.home-page` | Home page | Centered grid, welcome prose + Browse strip |
-| `.category-links` | Home page Browse strip | Inline flex row with separators |
+### Automatic tags and catalogues
+
+The build calls `renderers/tags.js` as each page is rendered. It creates tags from the section, book authors, album artist and reading category. Tags from frontmatter and inline Obsidian hashtags join this index. The index uses a single URL for duplicate names and counts each destination once. Catalogue tags link to individual entries on their pages. The journal tag lists the newest days first.
+
+The build recreates this index from scratch. Removing the last item with a tag also removes the tag page. Nothing writes back to the Markdown files. The two published web badges are selected in the `badges` array in `build.js`. The visitor counter is a separate image.
+
+### Layout and typography
+
+The home page uses a larger masthead, an illustration from `assets/beetle.svg` and a two-column contents list with dotted leaders. Each inner page has a smaller masthead, a single page heading and a link to its parent section when there is one. The section link is a regular URL, so it also works on a fresh tab.
+
+The `.site-shell` sets the full width for the header, archives and footer. The narrower `.reader` column is for continuous prose. Music and Readings use CSS columns so the same HTML can flow down a single column on phones. `styles/mobile.css` controls the narrower layouts.
 
 ### How to add a new special section
 
@@ -105,21 +111,9 @@ This document explains how the site works in plain English, for someone who isn'
 
 ## 4. Where JavaScript runs and what it does
 
-### In the browser (inline in every page's `<script>` tag, inside `layout()` in `build.js`)
+### In the browser
 
-1. **Visitor counter refresh**:
-   - The footer loads an SVG from `/api/visitors` as an `<img>`.
-   - On page load, the script re-requests that image with a cache-busting query (`?v=timestamp`) so the number updates immediately.
-
-2. **Journal ticker persistence**:
-   - The scrolling "latest journal entry" line in the header uses a CSS animation.
-   - On navigation, the animation would restart from 0. This script:
-     - Reads a `data-ticker-offset` attribute (carried over via browser back/forward cache).
-     - Adds `performance.now()` to compute how far into the 180-second loop we are.
-     - Sets a negative `animation-delay` to seek into the loop.
-     - On `pagehide`, saves the new offset back to the element's dataset.
-     - On `pageshow` (bfcache restore), recalculates and re-seeks.
-   - **No cookies, localStorage, or sessionStorage** — state lives only in the DOM and `performance.now()`.
+The generated pages need no JavaScript. Links, chapter jumps, the journal archive and the latest entry work in HTML alone. The footer requests `/api/visitors` once as an image. The server returns the updated count with `Cache-Control: no-store`. Local preview uses the same SVG drawing with a count of zero and never contacts Redis.
 
 ### On the server (Vercel serverless function)
 
@@ -143,15 +137,15 @@ This document explains how the site works in plain English, for someone who isn'
 
 | Want to change… | Edit this file / location |
 |-----------------|---------------------------|
-| **Site colours** | `styles/base.css` → `:root` variables (`--surface`, `--text`, `--link`, `--hover`, `--muted`, `--exec`) |
+| **Site colours** | `styles/base.css` → `:root` variables (`--surface`, `--text`, `--link`, `--hover`, `--muted`, `--ink`, `--rule`) |
 | **Fonts** | Replace `assets/fonts/lora_normal.woff2` and `lora_italic.woff2`, update `@font-face` in `styles/base.css`, update `OFL.txt` |
-| **Font weights used** | `styles/base.css` → `--w-body`, `--w-link`, `--w-subhead`, `--w-heading` |
-| **Column width** | `styles/base.css` → `--content-w` (default `52rem`) |
+| **Font weights used** | `styles/base.css` → body, headings, masthead and link rules |
+| **Column width** | `styles/base.css` → `--content-w` (archives, `51rem`) and `--measure` (prose, `42rem`) |
 | **Gutter/padding** | `styles/base.css` → `--gutter` (default `1.5rem`); mobile override in `styles/mobile.css` |
 | **Home page content** | `Content/Welcome.md` |
-| **Home page Browse links** | Automatic — every top-level item in `Content/` appears. To hide one, prefix its name with `.` or add it to `isHiddenContent()` in `lib/markdown.js`. |
+| **Home page contents** | `renderers/home.js` sets the order and count labels. Public sections appear automatically. To hide one, prefix its name with `.` or add it to `isHiddenContent()` in `lib/markdown.js`. |
 | **Navigation links (header)** | `build.js` → `navigation` array at the top |
-| **Footer badges** | `build.js` → footer template in `layout()` — add/remove `<span class="badge"><img …></span>` lines. Source images in `assets/badges/`. |
+| **Footer badges** | `build.js` → `badges` array. Source images in `assets/badges/`. |
 | **Footer email / text** | `build.js` → footer template in `layout()` |
 | **Masthead** | `build.js` → header block in `layout()`; `.masthead` in `styles/base.css` |
 | **Journal date format / day-zero** | `lib/daycount.js` → `BIRTH` constant, `DAY_DIGITS`, `formatDay()` |
@@ -159,6 +153,7 @@ This document explains how the site works in plain English, for someone who isn'
 | **Readings page** | `renderers/readings.js` + `styles/readings.css` |
 | **Music page** | `renderers/music.js` + `styles/music.css` |
 | **Books page** | `renderers/books.js` (+ `.book-viewer` in `styles/base.css`) |
+| **Films, Games and Links** | `renderers/catalogue.js` and the `.catalogue` rules in `styles/base.css` |
 | **Add a new special section** | See "How to add a new special section" above |
 | **Markdown parsing behaviour** | `lib/markdown.js` → `markdownToHtml()` and `inlineMarkdown()`; tests in `markdown.test.js` |
 | **Visitor counter storage** | `lib/visits.js` — Redis keys, TTL, Lua script. Env vars: `KV_REST_API_URL`, `KV_REST_API_TOKEN`, `IP_HASH_SALT`. |

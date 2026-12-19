@@ -1,95 +1,87 @@
-// Tags: the tag index and the list of notes for one tag.
-//
-// Tags come from a note's frontmatter:
-//
-//   ---
-//   tags: [meta, data]
-//   ---
-//
-// or an indented list:
-//
-//   tags:
-//     - meta
-//     - data
+// Build one index from the same notes and catalogue items that produce the
+// pages. Each tag has one URL and each destination appears once per tag.
+const { dayFromName, dayToDate } = require('../lib/daycount');
 
-module.exports = (ctx) => {
-  const {
-    fs, path, escapeHtml, parseProperties, markdownTitle, fixedJournalTitle,
-    outputName, publicLabel, displayName, urlPath, sortEntries, isHiddenContent,
-    isJournalPath, isTextOutput, slugify,
-  } = ctx;
+function inlineTags(body) {
+  const text = body
+    .replace(/^ *(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ *\1 *$/gm, '')
+    .replace(/`[^`\n]*`|\[\[.*?\]\]|\]\([^\n]*?\)/g, '');
+  const tags = [];
+  for (const match of text.matchAll(/(?:^|\s)#([\p{L}\p{M}\p{N}_-]+(?:\/[\p{L}\p{M}\p{N}_-]+)*)/gu)) {
+    if (/\p{L}/u.test(match[1])) tags.push(match[1]);
+  }
+  return tags;
+}
 
-  function collectTaggedEntries(contentRoot) {
-    const entries = [];
-    const walk = (directory, relativeDir) => {
-      for (const entry of sortEntries(fs.readdirSync(directory, { withFileTypes: true }))) {
-        const sourcePath = path.join(directory, entry.name);
-        const relativePath = path.join(relativeDir, entry.name);
-        if (entry.isDirectory()) {
-          walk(sourcePath, relativePath);
-          continue;
-        }
-        if (!entry.name.toLowerCase().endsWith('.md') || entry.name.toLowerCase() === 'index.md' || isHiddenContent(relativePath)) continue;
-        const sourceText = fs.readFileSync(sourcePath, 'utf8');
-        const note = parseProperties(sourceText);
-        if (!note.tags.length) continue;
-        const destinationName = outputName(entry.name, relativePath);
-        const destinationPath = path.join(path.dirname(relativePath), destinationName);
-        const linkPath = isTextOutput(entry.name, relativePath) ? `${destinationPath}.html` : destinationPath;
-        entries.push({
-          title: isJournalPath(path.dirname(relativePath))
-            ? (note.fields.title || fixedJournalTitle(sourceText, publicLabel(displayName(entry.name))))
-            : markdownTitle(note.body, publicLabel(displayName(entry.name)), note.fields),
-          path: relativePath,
-          href: urlPath(linkPath),
-          tags: note.tags,
-          date: entryDate(relativePath, entry.name, note.fields),
-        });
-      }
-    };
-    walk(contentRoot, '');
-    return entries;
+module.exports = ctx => {
+  const { path, slugify, escapeHtml, isJournalPath, isBooksPath, isBadAboutPath, isReadingsPath } = ctx;
+  const index = new Map();
+  const tagSlug = value => slugify(value.normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1'));
+
+  function add(tag, entry) {
+    if (!index.has(tag)) index.set(tag, new Map());
+    index.get(tag).set(entry.href, entry);
   }
 
-  // A sortable YYYY-MM-DD date for an entry, or '' when it has none. Frontmatter
-  // wins; journal files carry the day in their name; a YYYY folder is the last
-  // resort.
-  function entryDate(relativePath, fileName, fields = {}) {
-    if (fields.date) return fields.date;
-    const fromName = fileName.match(/^(\d{2})-(\d{2})-(\d{4})\.md$/i);
-    if (fromName) return `${fromName[3]}-${fromName[2]}-${fromName[1]}`;
-    const yearDir = relativePath.split(path.sep).find((part) => /^\d{4}$/.test(part));
-    return yearDir ? `${yearDir}-01-01` : '';
-  }
-
-  function tagSlug(tag) {
-    return slugify(tag);
-  }
-
-  function renderTagIndex(entries) {
-    const tags = new Map();
-    for (const entry of entries) {
-      for (const tag of entry.tags) {
-        if (!tags.has(tag)) tags.set(tag, []);
-        tags.get(tag).push(entry);
-      }
+  function indexNote({ relativePath, note, href, title, author, items }) {
+    if (!note.body.trim()) return [];
+    const [folder] = relativePath.split(path.sep);
+    const kind = ctx.displayName(relativePath).toLowerCase();
+    const section = isJournalPath(folder) ? 'journal'
+      : isBooksPath(folder) ? 'books'
+      : isBadAboutPath(folder) ? 'essays'
+      : folder !== relativePath ? tagSlug(folder)
+      : kind === 'welcome' ? '' : ['music', 'games', 'films', 'links'].includes(kind) ? kind : 'notes';
+    const topics = new Set([...note.tags, ...inlineTags(note.body)].map(tagSlug));
+    for (const name of (author || '').split(/,\s+|\s+(?:and|&)\s+/i)) {
+      if (name.trim()) topics.add(tagSlug(name));
     }
-    const sortedTags = [...tags.keys()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-    if (!sortedTags.length) return '<p>No tags yet.</p>';
-    const items = sortedTags
-      .map((tag) => `<li><a href="${urlPath(path.join('tags', tagSlug(tag)))}/">${escapeHtml(tag)}</a>(${tags.get(tag).length})</li>`)
-      .join('');
-    return `<ul class="tag-list">${items}</ul>`;
+    const category = isReadingsPath(folder) ? tagSlug(title) : '';
+    if (category) topics.add(category);
+    topics.delete(section);
+
+    let date = note.fields.date || '';
+    if (isJournalPath(folder)) {
+      const day = dayFromName(path.basename(relativePath));
+      if (day !== null) date = dayToDate(day).toISOString().slice(0, 10);
+    }
+    const entry = { title, href, date };
+    if (items?.length) {
+      for (const item of items) {
+        const target = { title: item.title || item.name, href: href + '#' + item.id, detail: item.artist };
+        add(section, target);
+        if (category) add(category, target);
+        if (item.artist) add(tagSlug(item.artist), target);
+      }
+    } else if (section) {
+      add(section, entry);
+    }
+    for (const topic of topics) {
+      if (topic !== category || !items?.length) add(topic, entry);
+    }
+    return [section, ...topics].filter(Boolean);
   }
 
-  function renderTaggedNotes(entries, tag) {
-    const matching = entries
-      .filter((entry) => entry.tags.some((entryTag) => entryTag.toLowerCase() === tag.toLowerCase()))
-      .sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
-    const items = matching.map((entry) => `<li><a href="${entry.href}">${escapeHtml(entry.title)}</a></li>`).join('');
-    const empty = matching.length ? '' : '<p>No notes with this tag.</p>';
-    return `<h2>#${escapeHtml(tag)}</h2><ul class="plain-list">${items}</ul>${empty}`;
+  function tagNames() {
+    return [...index.keys()].sort((a, b) => a.localeCompare(b, 'en'));
   }
 
-  return { collectTaggedEntries, entryDate, tagSlug, renderTagIndex, renderTaggedNotes };
+  function renderTagIndex() {
+    if (!index.size) return '<p>No tags yet.</p>';
+    const links = tagNames().map(tag =>
+      `<li><a href="${ctx.urlPath('tags/' + tag)}/">#${escapeHtml(tag)}</a> <span class="item-note">(${index.get(tag).size})</span></li>`);
+    return `<ul class="tag-list">${links.join('')}</ul>`;
+  }
+
+  function renderTaggedNotes(tag) {
+    const entries = [...index.get(tag).values()].sort((a, b) =>
+      (b.date || '').localeCompare(a.date || '') || a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }));
+    const items = entries.map(({ href, title, date, detail }) => {
+      const label = date || detail;
+      return `<li><a href="${href}">${escapeHtml(title)}</a>${label ? ` <span class="item-note">${escapeHtml(label)}</span>` : ''}</li>`;
+    }).join('');
+    return `<ul class="plain-list">${items}</ul>`;
+  }
+
+  return { tagSlug, indexNote, tagNames, renderTagIndex, renderTaggedNotes, inlineTags };
 };

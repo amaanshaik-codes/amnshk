@@ -5,7 +5,7 @@
 module.exports = (ctx) => {
   const {
     fs, path, escapeHtml, outputName, publicLabel, displayName,
-    folderDisplayName, urlPath, sortEntries, isHiddenContent, isJournalPath,
+    folderDisplayName, urlPath, sortEntries, isJournalPath,
     dayFromName,
   } = ctx;
 
@@ -13,7 +13,7 @@ module.exports = (ctx) => {
   function renderTree(sourceDir, relativeDir = '', indent = '') {
     const inJournal = isJournalPath(relativeDir);
     let entries = sortEntries(fs.readdirSync(sourceDir, { withFileTypes: true }))
-      .filter((entry) => entry.isDirectory() || (entry.name.toLowerCase().endsWith('.md') && entry.name.toLowerCase() !== 'index.md' && !isHiddenContent(path.join(relativeDir, entry.name))));
+      .filter((entry) => ctx.isListed(sourceDir, entry));
     // Journal entries are named by day number, not by date, so plain A-Z puts 0955
     // before 412 and reads as random. Newest-first is the only useful order.
     if (inJournal) {
@@ -32,12 +32,13 @@ module.exports = (ctx) => {
     entries.forEach((entry, index) => {
       const isLast = index === entries.length - 1;
       const branch = isLast ? '\u2514\u2500\u2500 ' : '\u251c\u2500\u2500 ';
+      const prefix = `<span class="tree-line"><span aria-hidden="true">${indent}${branch}</span>`;
       const childIndent = indent + (isLast ? '    ' : '\u2502   ');
       const sourcePath = path.join(sourceDir, entry.name);
       const relativePath = path.join(relativeDir, entry.name);
 
       if (entry.isDirectory()) {
-        lines.push(`${indent}${branch}<a class="DIR" href="${urlPath(relativePath)}/">${escapeHtml(publicLabel(folderDisplayName(entry.name)))}</a>`);
+        lines.push(`${prefix}<a class="DIR" href="${urlPath(relativePath)}/">${escapeHtml(publicLabel(folderDisplayName(entry.name)))}</a></span>`);
         lines.push(...renderTree(sourcePath, relativePath, childIndent));
         return;
       }
@@ -50,7 +51,7 @@ module.exports = (ctx) => {
         const linkPath = inJournal
           ? publicPath.replace(/\.html$/i, '.txt')
           : publicPath;
-        lines.push(`${indent}${branch}<a class="EXEC" href="${urlPath(linkPath)}">${escapeHtml(publicLabel(displayName(destinationName)))}</a>`);
+        lines.push(`${prefix}<a class="EXEC" href="${urlPath(linkPath)}">${escapeHtml(inJournal ? displayName(destinationName) : displayName(entry.name))}</a></span>`);
       }
     });
 
@@ -58,17 +59,16 @@ module.exports = (ctx) => {
   }
 
   function countDirectories(directory) {
-    return fs.readdirSync(directory, { withFileTypes: true })
+    return sortEntries(fs.readdirSync(directory, { withFileTypes: true }))
       .filter((entry) => entry.isDirectory())
       .reduce((total, entry) => total + 1 + countDirectories(path.join(directory, entry.name)), 0);
   }
 
-  function countFiles(directory, relativeDir = '') {
-    return fs.readdirSync(directory, { withFileTypes: true })
+  function countFiles(directory) {
+    return sortEntries(fs.readdirSync(directory, { withFileTypes: true }))
       .reduce((total, entry) => {
-        const relativePath = path.join(relativeDir, entry.name);
-        if (entry.isDirectory()) return total + countFiles(path.join(directory, entry.name), relativePath);
-        return total + (entry.name.toLowerCase().endsWith('.md') && entry.name.toLowerCase() !== 'index.md' && !isHiddenContent(relativePath) ? 1 : 0);
+        if (entry.isDirectory()) return total + countFiles(path.join(directory, entry.name));
+        return total + (entry.name.toLowerCase().endsWith('.md') && ctx.isListed(directory, entry) ? 1 : 0);
       }, 0);
   }
 

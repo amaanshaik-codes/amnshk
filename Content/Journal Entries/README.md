@@ -11,10 +11,10 @@ oh shit
 [old man has died](https://youtu.be/...). This man is ...
 ```
 
-- The first line is a date line. Its date must match the file name -
+- An optional first-line timestamp must match the date in the filename.
   `npm run build` checks this and fails if they disagree.
 - Everything after it is the entry, in ordinary Markdown.
-- The newest entry is what scrolls in the header ticker.
+- The newest nonempty entry supplies the linked homepage excerpt.
 - Older entries that start straight into the prose are still fine; the build
   just does not check their date line.
 

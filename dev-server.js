@@ -17,7 +17,7 @@ function build() {
   try {
     execFileSync(process.execPath, [path.join(root, 'build.js')], { stdio: 'inherit' });
   } catch (error) {
-    console.error('Build failed; serving the last good output.');
+    console.error('Build failed. Preview may be incomplete.');
   }
 }
 
@@ -41,20 +41,28 @@ function send(res, status, filePath) {
 }
 
 const server = http.createServer((req, res) => {
-  const url = decodeURIComponent(req.url.split('?')[0]);
+  let url;
+  try { url = decodeURIComponent(req.url.split('?')[0]); }
+  catch { res.writeHead(400); res.end('Bad request'); return; }
+  if (url === '/api/visitors') {
+    // The preview does not count visits or need production credentials.
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
+    res.end(require('./api/visitors').counterSvg(0));
+    return;
+  }
   let filePath = path.join(publicRoot, url);
   // Keep requests inside public/.
-  if (!filePath.startsWith(publicRoot)) { res.writeHead(403); res.end('Forbidden'); return; }
+  if (filePath !== publicRoot && !filePath.startsWith(publicRoot + path.sep)) { res.writeHead(403); res.end('Forbidden'); return; }
   if (url.endsWith('/')) filePath = path.join(filePath, 'index.html');
   // A path with no extension that matches a directory serves its index.
   if (!fs.existsSync(filePath) && fs.existsSync(`${filePath}.html`)) filePath = `${filePath}.html`;
-  if (!fs.existsSync(filePath) && fs.existsSync(path.join(filePath, 'index.html'))) filePath = path.join(filePath, 'index.html');
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) filePath = path.join(filePath, 'index.html');
   if (!fs.existsSync(filePath)) { send(res, 404, path.join(publicRoot, '404.html')); return; }
   send(res, 200, filePath);
 });
 
 build();
-server.listen(port, () => {
+server.listen(port, 'localhost', () => {
   console.log(`Serving public/ at http://localhost:${port}`);
 });
 

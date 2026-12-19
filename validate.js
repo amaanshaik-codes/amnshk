@@ -35,6 +35,7 @@ function isJournalPath(relativePath) {
 function walk(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const filePath = path.join(directory, entry.name);
+    if (entry.name.startsWith('.')) return [];
     return entry.isDirectory() ? walk(filePath) : [filePath];
   });
 }
@@ -43,15 +44,16 @@ function walk(directory) {
 // Output checks
 // ---------------------------------------------------------------------------
 
-for (const sourcePath of walk(contentRoot).filter((filePath) => filePath.endsWith('.md'))) {
+for (const sourcePath of walk(contentRoot).filter((filePath) => filePath.toLowerCase().endsWith('.md'))) {
   const relativePath = path.relative(contentRoot, sourcePath);
   if (md.isHiddenContent(relativePath)) continue;
   const outputPath = path.join(outputRoot, path.dirname(relativePath), outputName(path.basename(relativePath), relativePath));
   if (!fs.existsSync(outputPath)) fail(`Missing output: ${relativePath}`);
-  if (isJournalPath(relativePath) && !fs.existsSync(outputPath.replace(/\.html$/i, '.txt'))) {
+  if (isJournalPath(relativePath) && path.basename(relativePath).toLowerCase() !== 'index.md' && !fs.existsSync(outputPath.replace(/\.html$/i, '.txt'))) {
     fail(`Missing journal text file: ${relativePath}`);
   }
-  if (outputPath.endsWith('.txt') && fs.existsSync(outputPath) && /[^\x00-\x7F]/.test(fs.readFileSync(outputPath, 'ascii'))) {
+  const textPath = outputPath.replace(/\.html$/i, '.txt');
+  if (fs.existsSync(textPath) && fs.readFileSync(textPath).some(byte => byte > 127)) {
     fail(`Not US-ASCII: ${relativePath}`);
   }
 }
@@ -72,30 +74,7 @@ if (!fs.existsSync(path.join(outputRoot, '404.html'))) fail('Missing public/404.
 const HEADING = /^#{1,6}\s+(.+)$/;
 const DATE_LINE = /^\s*(?:\d{1,2}:\d{2}\s*(?:am|pm)?\s*)?(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*)?(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\s*$/i;
 
-// Reads `[Title](url)` (with or without a leading bullet) from the start of a
-// line. The URL may contain parentheses - Wikipedia URLs do, e.g.
-// `.../wiki/Compartmentalization_(psychology)` - so brackets are balanced
-// rather than stopping at the first `)`. Returns { bulleted, title, href, note }
-// or null. The same scan lives in renderers/readings.js; keep them in step.
-function parseLinkLine(line) {
-  const match = line.match(/^\s*(?:([-*+])\s+)?\[([^\]]+)\]\(/);
-  if (!match) return null;
-  let depth = 1;
-  let i = match[0].length;
-  for (; i < line.length; i += 1) {
-    const char = line[i];
-    if (char === '\\') { i += 1; continue; }
-    if (char === '(') depth += 1;
-    else if (char === ')') {
-      depth -= 1;
-      if (depth === 0) break;
-    }
-  }
-  if (depth !== 0) return null;
-  const href = line.slice(match[0].length, i).trim();
-  if (!href) return null;
-  return { bulleted: Boolean(match[1]), title: match[2], href, note: line.slice(i + 1).trim() };
-}
+const { parseLinkLine } = md;
 
 function readNote(relativePath) {
   const sourcePath = path.join(contentRoot, relativePath);
@@ -114,31 +93,17 @@ function checkFrontmatter(relativePath, note) {
 function checkReadings(relativePath) {
   const { note, lines } = readNote(relativePath);
   checkFrontmatter(relativePath, note);
-  let letter = null;
+  let started = false;
   lines.forEach((raw, index) => {
     const line = raw.trim();
-    const where = `${relativePath}:${index + 1}`;
     if (!line || /^-{3,}$/.test(line)) return;
-    const heading = line.match(HEADING);
-    if (heading) {
-      const text = heading[1].trim();
-      if (/^[A-Za-z]$/.test(text)) letter = text.toUpperCase();
+    if (HEADING.test(line)) {
+      if (/^#{1,6}\s+[a-z0-9]$/i.test(line)) started = true;
       return;
     }
-    // After a letter heading every non-blank line is either a link entry or
-    // prose. A link may carry a note after the URL - the renderer keeps it
-    // beside the link - so any line that does not start with a link is prose,
-    // and once a letter heading exists that prose is a mistake.
-    const entry = parseLinkLine(line);
-    if (!entry) {
-      if (letter) fail(`${where} is not a link entry (write "[Title](url)" or "- [Title](url)")`);
-      return;
-    }
-    if (letter) {
-      const first = entry.title.trim().charAt(0).toUpperCase();
-      if (/[A-Z]/.test(first) && first !== letter) {
-        fail(`${where} "${entry.title}" sits under # ${letter} but starts with "${first}"`);
-      }
+    if (parseLinkLine(line)) { started = true; return; }
+    if (started || /^(?:[-*+]\s+)?\[/.test(line)) {
+      fail(`${relativePath}:${index + 1} is not a link entry (write "[Title](url)" or "- [Title](url)")`);
     }
   });
 }
@@ -206,7 +171,7 @@ function dayToYmd(day) {
 }
 
 function checkAll() {
-  for (const sourcePath of walk(contentRoot).filter((filePath) => filePath.endsWith('.md'))) {
+  for (const sourcePath of walk(contentRoot).filter((filePath) => filePath.toLowerCase().endsWith('.md'))) {
     const relativePath = path.relative(contentRoot, sourcePath);
     if (md.isHiddenContent(relativePath)) continue;
     if (md.isReadingsPath(relativePath) && path.basename(relativePath).toLowerCase() !== 'index.md') {

@@ -35,18 +35,36 @@ const navigation = [
   { label: 'Tags', href: '/tags/', path: '/tags/' },
 ];
 
+const badges = [
+  ['y2k-compliant.png', 'Y2K compliant'],
+  ['no-ai-human-content.png', 'No AI Human Content'],
+];
+
 const SITE_CSS = loadStyles(path.join(root, 'styles'));
 const CSS_HASH = md.contentHash(SITE_CSS);
 
 // Renderers get one shared context: filesystem access, the markdown helpers,
 // and the two roots. Each renderer file documents the line format its section
 // expects; validate.js enforces the same rules before a deploy.
+const listedNotes = new Map();
 const renderers = makeRenderers({
   fs,
   path,
   dayFromName,
   formatDay,
   ...md,
+  // Keep old URLs alive for empty notes, but do not send readers to them.
+  isListed(dir, entry) {
+    const relative = path.relative(contentRoot, path.join(dir, entry.name));
+    if (md.isHiddenContent(relative)) return false;
+    if (entry.isDirectory()) return true;
+    if (!entry.isFile() || !/\.md$/i.test(entry.name) || entry.name.toLowerCase() === 'index.md') return false;
+    if (!listedNotes.has(relative)) {
+      const source = fs.readFileSync(path.join(dir, entry.name), 'utf8');
+      listedNotes.set(relative, Boolean(md.parseProperties(source).body.trim()));
+    }
+    return listedNotes.get(relative);
+  },
   contentRoot,
   outputRoot,
 });
@@ -68,13 +86,15 @@ function findContentFile(target) {
   const directCandidates = [normalized, `${normalized}.md`, `${normalized}.txt`, `${normalized}.html`];
   for (const candidate of directCandidates) {
     const filePath = path.join(contentRoot, candidate);
+    if (md.isHiddenContent(path.relative(contentRoot, filePath))) continue;
     if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) return filePath;
   }
   const targetName = path.basename(normalized).toLowerCase();
   const matches = [];
   const walk = (directory) => {
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    for (const entry of md.sortEntries(fs.readdirSync(directory, { withFileTypes: true }))) {
       const filePath = path.join(directory, entry.name);
+      if (md.isHiddenContent(path.relative(contentRoot, filePath))) continue;
       if (entry.isDirectory()) walk(filePath);
       else if (entry.name.replace(/\.(md|txt|html)$/i, '').toLowerCase() === targetName) matches.push(filePath);
     }
@@ -94,29 +114,26 @@ function toUsAscii(value) {
 
 function renderTagLinks(tags) {
   if (!tags.length) return '';
-  const links = tags.map((tag) => `<a href="${md.urlPath(path.join('tags', renderers.tagSlug(tag)) + path.sep)}">#${md.escapeHtml(tag)}</a>`).join(' ');
-  return `<p class="note-tags" aria-label="Tags">Tags: ${links}</p>`;
+  const links = tags.map((tag) => `<a href="${md.urlPath(path.join('tags', tag) + path.sep)}">#${md.escapeHtml(tag)}</a>`).join(' ');
+  return `<p class="note-tags" aria-label="Tags">${links}</p>`;
 }
 
 function layout(title, body, currentPath = '/', tags = []) {
   const description = 'AMNSHK, Amaan Shaik\'s personal site, journals, lists, and books.';
-  const navLink = ({ label, href, path: linkPath }) => `<li><a href="${href}"${currentPath === linkPath || (linkPath !== '/' && currentPath.startsWith(linkPath)) ? ' aria-current="page"' : ''}>${label}</a></li>`;
-  const trailParts = currentPath.split('/').filter(Boolean);
-  // A real link to the parent page, not history.back(): history is unreliable on a
-  // fresh tab and misleading when the reader arrived from an external site.
-  const parentHref = trailParts.length > 1
-    ? `/${trailParts.slice(0, -1).join('/')}/`
-    : '/';
-  const backLink = currentPath === '/'
-    ? ''
-    : `<a class="back-link" href="${parentHref}" rel="prev">&lt;&lt; Back</a>`;
-  const breadcrumbs = currentPath === '/' ? '' : `<nav class="breadcrumbs" aria-label="Breadcrumb">${backLink}<a href="/">Home</a>${trailParts.map((part, index, parts) => {
-    const isLast = index === parts.length - 1;
-    const cleanName = decodeURIComponent(part).replace(/\.(txt|html)$/i, '').replaceAll('-', ' ');
-    const label = md.publicLabel(cleanName);
-    const href = `/${parts.slice(0, index + 1).join('/')}${isLast && !currentPath.endsWith('/') ? '' : '/'}`;
-    return isLast ? ` <span aria-hidden="true">/</span> ${md.escapeHtml(label)}` : ` <span aria-hidden="true">/</span> <a href="${href}">${md.escapeHtml(label)}</a>`;
-  }).join('')}</nav>`;
+  const home = currentPath === '/';
+  const navLink = ({ label, href, path: linkPath }) => currentPath === linkPath
+    ? `<li><span aria-current="page">${label}</span></li>`
+    : `<li><a href="${href}">${label}</a></li>`;
+  const parents = currentPath.split('/').filter(Boolean).slice(0, -1);
+  const trail = parents.map((part, index) => {
+    const label = md.publicLabel(decodeURIComponent(part));
+    return `<a href="/${parents.slice(0, index + 1).join('/')}/">${md.escapeHtml(label)}</a>`;
+  });
+  const breadcrumbs = trail.length ? `<nav class="breadcrumbs" aria-label="Parent sections">${trail.join(' / ')}</nav>` : '';
+  // The masthead (home) or page title owns the single top-level heading.
+  body = body.replace(/<(\/?)h1>/g, '<$1h2>');
+  const heading = home ? '' : `<h1>${md.escapeHtml(title)}</h1>`;
+  const brandTag = home ? 'h1' : 'div';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -129,90 +146,32 @@ function layout(title, body, currentPath = '/', tags = []) {
   <meta property="og:type" content="website">
   <title>${md.escapeHtml(title)} \u00b7 AMNSHK</title>
   <link rel="preload" href="/fonts/lora_normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/lora_italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.${CSS_HASH}.css">
-  <style>/* Critical: paint text in the right face and colour before style.css lands. */
-    html{background:#fbf9f3}body{margin:0;background:#fbf9f3;color:#111;font-family:Lora,Georgia,'Times New Roman',serif;font-size:18px;font-weight:400;line-height:1.5}a{color:blue}</style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
-  <div class="site-shell">
+  <div class="site-shell${home ? ' home' : ''}">
   <header>
-    <div class="masthead">
-      <h1 class="masthead-brand"><a href="/">AMNSHK</a></h1>
-    </div>
-    ${renderers.latestJournalTicker(contentRoot)}
+    <${brandTag} class="masthead"><a href="/">A<span>MN</span>S<span>HK</span></a></${brandTag}>
+    ${home ? '<p class="byline">Personal website of Amaan Shaik</p>' : ''}
     <nav aria-label="Primary navigation">
-      <ul>
-        ${navigation.map(navLink).join('\n        ')}
-      </ul>
+      <ul>${navigation.map(navLink).join('')}</ul>
     </nav>
-    <div class="header-rule" aria-hidden="true"></div>
   </header>
-  <main id="main-content">${breadcrumbs}${renderTagLinks(tags)}${body}</main>
+  <main id="main-content">${breadcrumbs}${heading}${renderTagLinks(tags)}${body}</main>
   <footer>
-    <div class="footer-rule" aria-hidden="true"></div>
     <div class="footer-inner">
       <div class="footer-meta">
-        <p>Email: <a href="mailto:amaanshaik.work@gmail.com">amaanshaik.work@gmail.com</a></p>
-        <p>Last updated: ${builtAt}</p>
+        <p><a href="mailto:amaanshaik.work@gmail.com">amaanshaik.work@gmail.com</a></p>
+        <p>Updated ${builtAt}</p>
       </div>
       <div class="badges" aria-label="Web badges">
-        <span class="badge"><img src="/badges/free-speech.png" width="80" height="15" alt="Free speech"></span>
-        <span class="badge"><img src="/badges/bestvieweddesktop.gif" width="88" height="31" alt="Best viewed on desktop"></span>
-        <span class="badge"><img src="/badges/cookie-free.png" width="88" height="31" alt="This site is certified 100% cookie free"></span>
-        <span class="badge"><img src="/badges/y2k-compliant.png" width="160" height="36" alt="Y2K compliant"></span>
-        <span class="badge"><img src="/badges/no-ai-human-content.png" width="160" height="36" alt="No AI human content"></span>
+        ${badges.map(([file, label]) => `<span class="badge"><img src="/badges/${file}" width="160" height="36" alt="${label}"></span>`).join('')}
       </div>
-      <div class="visit-counter"><img src="/api/visitors" alt="Visitor count" width="114" height="22" decoding="async" fetchpriority="low"></div>
+      <div class="visit-counter"><img src="/api/visitors" alt="Visitor count" width="131" height="22" decoding="async" fetchpriority="low"></div>
     </div>
   </footer>
   </div>
-  <script>
-    // The counter is served with no-store, so opening the page is what counts the
-    // visit and the image already shows the new total. One request per page view.
-    (function () {
-      var visitImg = document.querySelector('.visit-counter img');
-      if (!visitImg) return;
-      var refreshVisit = function () { visitImg.src = '/api/visitors?v=' + Date.now(); };
-      if (document.readyState === 'complete') refreshVisit();
-      else window.addEventListener('load', refreshVisit, { once: true });
-    })();
-
-    // Keep the journal ticker running across page loads. On a full navigation the
-    // CSS animation restarts at 0, so seek it forward by however long the page has
-    // been open instead of by anything written to the device.
-    //
-    // No storage of any kind is touched here: no cookies, no sessionStorage, no
-    // localStorage. Ticker state is derived from the document that is already in
-    // memory and from performance.now(), so the site stays certifiably cookie
-    // free, and a reader who blocks storage still gets a moving line.
-    //
-    // This must not wait on anything else - it runs inline right after the markup.
-    (function () {
-      var track = document.querySelector('.journal-ticker-track');
-      if (!track) return;
-      var DURATION = 180; // seconds; keep in step with --ticker-duration
-      // Where this page picked up in the loop. On the first page it starts a
-      // little way in so the line is already travelling; pages reached from it
-      // (browser back/forward cache, same tab) carry the offset along.
-      var elapsed = track.dataset.tickerOffset
-        ? Number(track.dataset.tickerOffset)
-        : DURATION * 0.15;
-      elapsed = (elapsed + performance.now() / 1000) % DURATION;
-      // A negative delay seeks forward into the loop, so it is moving immediately
-      // instead of sitting still for the first fraction of a cycle.
-      track.style.animationDelay = '-' + elapsed.toFixed(2) + 's';
-      var startedAt = performance.now();
-      window.addEventListener('pagehide', function () {
-        track.dataset.tickerOffset = String((elapsed + (performance.now() - startedAt) / 1000) % DURATION);
-      });
-      window.addEventListener('pageshow', function (event) {
-        if (!event.persisted) return;
-        track.style.animationDelay = '-' + (((elapsed + (performance.now() - startedAt) / 1000) % DURATION)).toFixed(2) + 's';
-      });
-    })();
-  </script>
 </body>
 </html>
 `;
@@ -222,7 +181,8 @@ function buildFolder(sourceDir, relativeDir = '') {
   const outputDir = path.join(outputRoot, relativeDir);
   fs.mkdirSync(outputDir, { recursive: true });
 
-  for (const entry of md.sortEntries(fs.readdirSync(sourceDir, { withFileTypes: true }))) {
+  const entries = md.sortEntries(fs.readdirSync(sourceDir, { withFileTypes: true }));
+  for (const entry of entries) {
     const sourcePath = path.join(sourceDir, entry.name);
     const relativePath = path.join(relativeDir, entry.name);
 
@@ -234,30 +194,49 @@ function buildFolder(sourceDir, relativeDir = '') {
     if (!entry.name.toLowerCase().endsWith('.md') || entry.name.toLowerCase() === 'index.md' || md.isHiddenContent(relativePath)) continue;
     const destinationName = md.outputName(entry.name, relativePath);
     const destinationPath = path.join(outputDir, destinationName);
+    if (fs.existsSync(destinationPath)) throw new Error(`Duplicate output for ${relativePath} at ${destinationName}`);
     const sourceText = fs.readFileSync(sourcePath, 'utf8');
     const note = md.parseProperties(sourceText);
+    listedNotes.set(relativePath, Boolean(note.body.trim()));
+    const href = md.urlPath(path.join(relativeDir, destinationName));
     if (md.isTextOutput(entry.name, relativePath)) {
       const text = toUsAscii(note.body);
       fs.writeFileSync(destinationPath, text, 'ascii');
       const readerPath = `${destinationPath}.html`;
       const readerTitle = md.markdownTitle(note.body, md.publicLabel(md.displayName(entry.name)), note.fields);
-      const readerBody = `<article class="text-viewer">${md.markdownToHtml(text, relativeDir)}</article>`;
-      fs.writeFileSync(readerPath, layout(readerTitle, readerBody, md.urlPath(path.join(relativeDir, destinationName)), note.tags));
+      const readerBody = `<article class="reader">${md.markdownToHtml(text, relativeDir)}</article>`;
+      const tags = renderers.indexNote({ relativePath, note, title: readerTitle, href: href + '.html' });
+      fs.writeFileSync(readerPath, layout(readerTitle, readerBody, href, tags));
     } else {
-      const title = md.markdownTitle(note.body, md.publicLabel(md.displayName(entry.name)), note.fields);
-      const isBookFile = md.isBooksPath(relativeDir) && !entry.isDirectory();
-      const body = md.isMusicFile(entry.name, relativePath)
-        ? renderers.renderMusicPage(sourceText)
-        : md.isReadingsPath(relativeDir)
-          ? renderers.renderReadingCategory(note.body, relativeDir)
-          : isBookFile
-            ? `<article class="book-viewer">${md.markdownToHtml(note.body, relativeDir, { preserveLines: true })}</article>`
-            // Journal entries open as pages, in the same reading column the old
-            // text reader used.
-            : md.isJournalPath(relativeDir)
-              ? `<article class="text-viewer">${md.markdownToHtml(note.body, relativeDir)}</article>`
-              : md.markdownToHtml(md.isArticlesPath(relativeDir) ? renderers.sortArticleLinks(note.body) : note.body, relativeDir);
-      fs.writeFileSync(destinationPath, layout(title, body, md.urlPath(path.join(relativeDir, destinationName)), note.tags));
+      const fallback = md.publicLabel(md.displayName(entry.name));
+      let title = md.markdownTitle(note.body, fallback, note.fields);
+      const kind = md.displayName(relativePath).toLowerCase();
+      let body, author, items;
+      if (!note.body.trim()) {
+        body = '<p class="archive-key">This entry is empty. <a href="/">Return home</a></p>';
+      } else if (md.isJournalPath(relativeDir)) {
+        ({ title, body } = renderers.journalPage(sourceDir, relativeDir, entry.name, note));
+      } else if (md.isMusicFile(entry.name, relativePath)) {
+        const parsed = renderers.parseAlbums(sourceText);
+        items = parsed.albums;
+        body = renderers.renderMusicPage(sourceText, parsed);
+      } else if (md.isReadingsPath(relativeDir)) {
+        const parsed = renderers.parseReadings(note.body);
+        items = parsed.entries;
+        body = renderers.renderReadingCategory(note.body, relativeDir, parsed);
+      } else if (md.isBooksPath(relativeDir)) {
+        ({ title, body, author } = renderers.renderBook(sourceText, fallback, relativeDir));
+      } else if (['films', 'games', 'links'].includes(kind)) {
+        const parsed = renderers.catalogue(note.body, kind);
+        items = parsed.items;
+        body = renderers.renderCatalogue(note.body, kind, parsed);
+      } else {
+        const content = md.isArticlesPath(relativeDir) ? renderers.sortArticleLinks(note.body) : note.body;
+        const prose = content.replace(/^\s*#\s+([^\n]+)(?:\n|$)/, (line, text) => text.trim() === title ? '' : line);
+        body = `<article class="reader">${md.markdownToHtml(prose, relativeDir)}</article>`;
+      }
+      const tags = renderers.indexNote({ relativePath, note, href, title, author, items });
+      fs.writeFileSync(destinationPath, layout(title, body, href, tags));
       // The plain-text file is still published, and is what the file tree links to.
       if (md.isJournalPath(relativeDir)) {
         const day = dayFromName(entry.name);
@@ -266,10 +245,11 @@ function buildFolder(sourceDir, relativeDir = '') {
     }
   }
 
-  const title = relativeDir ? path.basename(relativeDir) : 'Home';
-  const folderIndexPath = path.join(sourceDir, 'index.md');
-  const folderDescription = fs.existsSync(folderIndexPath)
-    ? `<div class="folder-intro">${md.markdownToHtml(md.parseProperties(fs.readFileSync(folderIndexPath, 'utf8')).body, relativeDir)}</div>`
+  if (!relativeDir) return; // The home page is built from Welcome.md below.
+  const title = path.basename(relativeDir);
+  const index = entries.find(entry => entry.isFile() && entry.name.toLowerCase() === 'index.md');
+  const folderDescription = index
+    ? `<div class="folder-intro">${md.markdownToHtml(md.parseProperties(fs.readFileSync(path.join(sourceDir, index.name), 'utf8')).body, relativeDir)}</div>`
     : '';
   const listing = md.isJournalPath(relativeDir)
     ? renderers.renderJournalListing(sourceDir, relativeDir)
@@ -282,10 +262,7 @@ function buildFolder(sourceDir, relativeDir = '') {
     : md.isBadAboutPath(relativeDir)
       ? renderers.renderBadAboutCollection(sourceDir, relativeDir)
     : renderers.renderFolderListing(sourceDir, relativeDir);
-  const currentPath = relativeDir ? `${md.urlPath(relativeDir)}/` : '/';
-  // No folder-name heading on any page: the breadcrumb already names it, and a
-  // generated <h2> would be a label the author never wrote. index.md content
-  // comes first, then the listing.
+  const currentPath = `${md.urlPath(relativeDir)}/`;
   const pageBody = `${folderDescription}${listing}`;
   fs.writeFileSync(path.join(outputDir, 'index.html'), layout(md.publicLabel(title), pageBody, currentPath));
 }
@@ -297,9 +274,10 @@ fs.mkdirSync(outputRoot, { recursive: true });
 const badgesSourceDir = path.join(root, 'assets', 'badges');
 const badgesOutputDir = path.join(outputRoot, 'badges');
 fs.mkdirSync(badgesOutputDir, { recursive: true });
-for (const badge of fs.readdirSync(badgesSourceDir)) {
+for (const [badge] of badges) {
   fs.copyFileSync(path.join(badgesSourceDir, badge), path.join(badgesOutputDir, badge));
 }
+fs.copyFileSync(path.join(root, 'assets', 'beetle.svg'), path.join(outputRoot, 'beetle.svg'));
 const faviconSource = path.join(root, 'assets', 'favicon.svg');
 if (fs.existsSync(faviconSource)) fs.copyFileSync(faviconSource, path.join(outputRoot, 'favicon.svg'));
 // Lora, self-hosted so every device gets the same face. Lora is licensed under
@@ -323,29 +301,27 @@ const welcomeSource = fs.existsSync(path.join(contentRoot, 'Welcome.md'))
   ? fs.readFileSync(path.join(contentRoot, 'Welcome.md'), 'utf8')
   : '';
 const welcomeNote = md.parseProperties(welcomeSource);
-const welcomeHeading = md.markdownTitle(welcomeNote.body, '', welcomeNote.fields);
-const homeBody = `<div class="home-page">${welcomeHeading ? '' : '<h2>Welcome</h2>'}${md.markdownToHtml(welcomeNote.body, '')}${renderers.renderHomeCategories(contentRoot)}</div>`;
-fs.writeFileSync(path.join(outputRoot, 'index.html'), layout('Home', homeBody, '/', welcomeNote.tags));
+const homeBody = `<div class="welcome"><img src="/beetle.svg" width="150" height="166" alt=""><div>${md.markdownToHtml(welcomeNote.body, '')}</div></div>
+  ${renderers.renderHomeCategories(contentRoot, renderers)}
+  ${renderers.latestJournal(contentRoot)}`;
+fs.writeFileSync(path.join(outputRoot, 'index.html'), layout('Home', homeBody, '/', welcomeNote.tags.map(renderers.tagSlug)));
 
-const taggedEntries = renderers.collectTaggedEntries(contentRoot);
 const tagsDir = path.join(outputRoot, 'tags');
 fs.mkdirSync(tagsDir, { recursive: true });
-fs.writeFileSync(path.join(tagsDir, 'index.html'), layout('Tags', renderers.renderTagIndex(taggedEntries), '/tags/'));
-const tagNames = [...new Set(taggedEntries.flatMap((entry) => entry.tags))]
-  .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-for (const tag of tagNames) {
-  const tagPath = path.join('tags', renderers.tagSlug(tag));
+fs.writeFileSync(path.join(tagsDir, 'index.html'), layout('Tags', renderers.renderTagIndex(), '/tags/'));
+for (const tag of renderers.tagNames()) {
+  const tagPath = path.join('tags', tag);
   const tagDir = path.join(outputRoot, tagPath);
   fs.mkdirSync(tagDir, { recursive: true });
-  fs.writeFileSync(path.join(tagDir, 'index.html'), layout(`#${tag}`, renderers.renderTaggedNotes(taggedEntries, tag), `${md.urlPath(tagPath)}/`));
+  fs.writeFileSync(path.join(tagDir, 'index.html'), layout(`#${tag}`, renderers.renderTaggedNotes(tag), `${md.urlPath(tagPath)}/`));
 }
 
 const fileTreeDir = path.join(outputRoot, 'file-tree');
 fs.mkdirSync(fileTreeDir, { recursive: true });
 const rootTree = renderers.renderTree(contentRoot);
-const rootListing = rootTree.length ? `<pre>${rootTree.join('\n')}</pre>` : '<p>No entries yet.</p>';
-fs.writeFileSync(path.join(fileTreeDir, 'index.html'), layout('File Tree', `<h2>File Tree</h2>${rootListing}<p>${renderers.countDirectories(contentRoot)} directories, ${renderers.countFiles(contentRoot)} files</p>`, '/file-tree/'));
-fs.writeFileSync(path.join(outputRoot, '404.html'), layout('Page not found', '<h2>Page not found</h2><p><a href="/">Return home</a> or <a href="/file-tree/">browse the File Tree</a>.</p>', ''));
+const rootListing = rootTree.length ? `<pre class="tree">${rootTree.join('\n')}</pre>` : '<p>No entries yet.</p>';
+fs.writeFileSync(path.join(fileTreeDir, 'index.html'), layout('File Tree', `${rootListing}<p>${renderers.countDirectories(contentRoot)} directories, ${renderers.countFiles(contentRoot)} files</p>`, '/file-tree/'));
+fs.writeFileSync(path.join(outputRoot, '404.html'), layout('Page not found', '<p><a href="/">Return home</a> or <a href="/file-tree/">browse the File Tree</a>.</p>', ''));
 
 console.log(`Built ${outputRoot}`);
 

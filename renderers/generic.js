@@ -6,12 +6,12 @@ module.exports = (ctx) => {
   const {
     fs, path, escapeHtml, parseProperties, markdownTitle, outputName,
     displayName, folderDisplayName, publicLabel, isTextOutput, urlPath,
-    sortEntries, isHiddenContent,
+    sortEntries,
   } = ctx;
 
   function renderFolderListing(sourceDir, relativeDir) {
     const entries = sortEntries(fs.readdirSync(sourceDir, { withFileTypes: true }))
-      .filter((entry) => entry.isDirectory() || (entry.name.toLowerCase().endsWith('.md') && entry.name.toLowerCase() !== 'index.md' && !isHiddenContent(path.join(relativeDir, entry.name))));
+      .filter((entry) => ctx.isListed(sourceDir, entry));
     if (!entries.length) return '<p>No entries yet.</p>';
     const items = entries.map((entry) => {
       const relativePath = path.join(relativeDir, entry.name);

@@ -1,7 +1,7 @@
 # How a readings category is written
 
 Each category is one note in this folder (`People.md`, `Psychology.md`, ...).
-Group entries under single-letter headings, one link per line:
+Add one link per line. Letter headings are optional.
 
 ```
 these are the people that i have read about, admired or hated.
@@ -14,8 +14,8 @@ these are the people that i have read about, admired or hated.
 
 - A link may be bare (`[Title](url)`) or bulleted (`- [Title](url)`).
 - Text after the link on the same line is kept beside it as a small muted note.
-- Entries appear in the order written, under the letter you put them under.
-- `npm run build` fails if an entry under `# A` does not start with "A", or if
-  a line after a letter heading is not a link at all.
+- Append links in any order. The build sorts and groups them by title.
+- Put introductory prose above the first entry or letter heading. Once the list
+  begins, the build reports malformed lines with the filename and line number.
 
 The number beside each category on the readings index is counted automatically.

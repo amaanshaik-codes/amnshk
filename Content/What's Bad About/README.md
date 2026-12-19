@@ -1,8 +1,8 @@
 # How What's Bad About notes are written
 
-Each note is one ordinary Markdown page. Its file name becomes the label in the
-strip on the home page and in the two-column archive (e.g. `Instagram.md` shows
-as "Instagram").
+Each note is an ordinary Markdown page. Its filename supplies the archive
+label, so `Instagram.md` appears as "Instagram". The home page counts essays
+with a nonempty body.
 
 ```
 # Reasons Not to Use Instagram

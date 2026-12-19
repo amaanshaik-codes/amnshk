@@ -11,7 +11,7 @@
 module.exports = (ctx) => {
   const {
     fs, path, escapeHtml, parseProperties, outputName, publicLabel, displayName,
-    folderDisplayName, urlPath, sortEntries, isHiddenContent,
+    folderDisplayName, urlPath, sortEntries,
   } = ctx;
 
   function sortArticleLinks(sourceText) {
@@ -30,7 +30,7 @@ module.exports = (ctx) => {
     const articles = [];
     for (const entry of sortEntries(fs.readdirSync(sourceDir, { withFileTypes: true }))) {
       const relativePath = path.join(relativeDir, entry.name);
-      if (isHiddenContent(relativePath) || entry.name.toLowerCase() === 'index.md') continue;
+      if (!ctx.isListed(sourceDir, entry)) continue;
       if (entry.isDirectory()) {
         articles.push({
           title: publicLabel(folderDisplayName(entry.name)),

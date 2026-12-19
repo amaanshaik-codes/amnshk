@@ -1,33 +1,10 @@
-
-/* Readings: category index in two columns; each category page keeps the
-   author's letter groups as small headings. */
-.readings-index { width: 100%; max-width: var(--content-w); margin: .6rem auto 1rem; padding: 0; list-style: none;
-  columns: 2; column-gap: 2.5rem; text-align: left; }
-.readings-index li { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem;
-  padding: .15rem 0; break-inside: avoid; }
-.readings-index a { font-size: 1.02rem; }
-.readings-count { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-
-.readings-category { width: 100%; max-width: var(--content-w); margin: .6rem auto 1rem; text-align: left;
-  columns: 2; column-gap: 2.5rem; }
-.readings-letter { margin: .9rem 0 .2rem; font-size: .95rem; font-weight: bold; text-align: left; break-after: avoid; }
-.readings-letter:first-child { margin-top: 0; }
-.readings-list { margin: 0 0 .4rem; padding: 0 0 0 1.1rem; list-style: disc; }
-.readings-list li { margin: .05rem 0; line-height: 1.45; break-inside: avoid; }
-/* A bullet only appears where the author wrote one. */
-.readings-list li.no-bullet { list-style: none; }
-.readings-list li.no-bullet { margin-left: -1.1rem; }
-/* A note written after a reading's link sits beside it in muted type. */
-.readings-list .item-note { font-size: .88rem; color: var(--muted); }
-
-/* Letter index: one continuous list flowing in two columns. Each entry carries
-   its letter as a small marker, so single-item letters do not waste a row. */
-.letter-index { width: 100%; max-width: var(--content-w); margin: .8rem auto 1.2rem; padding: 0; list-style: none; text-align: left;
-  columns: 2; column-gap: 2.8rem; }
-.letter-index > li { break-inside: avoid; padding: .3rem 0; line-height: 1.5; font-size: .98rem; }
-.letter-index .letter-mark { display: inline-block; min-width: 1.35rem; margin-right: .45rem; color: var(--muted); font-size: .78rem; font-weight: bold; }
-
-@media (max-width: 46rem) {
-  .readings-index, .readings-category { columns: 1; }
-  .letter-index { columns: 1; }
-}
+.readings-index, .readings-category, .album-index { columns: 2 17rem; column-gap: 3.5rem; padding: 0; margin: 1.5rem auto; }
+.readings-index { max-width: var(--measure); }
+.readings-index li { display: flex; gap: .5rem; align-items: baseline; padding-bottom: .7rem; break-inside: avoid; }
+.readings-index li::before { content: ''; }
+.readings-index a { order: -1; }
+.reading-group, .album-group { break-inside: avoid; padding-bottom: 1.2rem; }
+.readings-letter, .album-letter { margin-top: 0; }
+.readings-list { padding-left: 1.1rem; margin: 0; }
+.readings-list li { padding: .12rem 0; }
+.readings-list .no-bullet { list-style: none; margin-left: -1.1rem; }

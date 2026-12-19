@@ -3,21 +3,36 @@
 This file is for you, not the reader - `npm run build` never publishes a
 `README.md`, and never publishes anything whose name starts with `.`.
 
-Every folder below has a `README.md` or `index.md` with the exact line format
-that folder uses. `npm run build` checks the format and fails with
-`file:line: what is wrong` if a note is in the wrong shape, so nothing is lost
-quietly.
+The build reads your notes and generates the lists, labels, tags and links.
+Keep writing in Markdown. Nothing in `public/` needs manual editing.
 
 ## Everyday changes
 
-- **Write a journal entry** - drop `DD-MM-YYYY.md` in `Journal Entries/`.
-  The URL becomes the day-of-life number (07768). Start with a date line like
-  `9:10 AM Wednesday 2 December 2026`.
-- **Add a reading** - open `Readings/<Category>.md` and add a link under its
-  letter heading: `[Title](url)` or `- [Title](url)`.
-- **Add a film / game / album** - one line: `[Title](url)` plus your notes.
-  A film's notes can be on the next line; an album's artist goes after ` - `.
-- **Hide a page or folder** - rename it to start with `.` (e.g. `.draft.md`).
+- **Journal** — Save `DD-MM-YYYY.md` in `Journal Entries/`. A timestamp on the
+  first line is optional. The filename determines the day number, month,
+  adjacent entries and latest entry on the homepage.
+- **Books** — Put one Markdown file per book in `books/`. Start with a title
+  and `By Author Name` on the next line, or use frontmatter. Use `##` for
+  chapter headings. Two or more chapters get jump links.
+- **Readings** — Add `[Title](url) optional note` to `Readings/Subject.md`.
+  The script sorts links into letter groups, even when appended at the end.
+- **Music** — Append `[Album](url) - Artist  optional note` to `music.md`.
+  Use two spaces between artist and note. The build sorts albums by title.
+- **Games** — Append `[Title](url) *Platform*` to `Games.md` with your notes
+  on the next line. Keep the first letter heading to separate the device
+  history from the games. Further letter headings are optional.
+- **Films and links** — In `Films.md` or `links.md`, start each item with
+  `[Title](url)` and add notes after it or on the next line. The page keeps
+  the order you write.
+- **Private drafts** — Prefix the filename or folder with a dot to exclude it
+  from the website. This does not exclude it from Git.
+
+## Automatic tags
+
+Each section, book author, album artist and reading category gets a tag.
+For additional topics, write `#history` or `#work/ideas` in the prose or use
+the optional frontmatter below. The build combines duplicate tags and ignores
+numeric references like `#2`. Only the website gets generated tags.
 
 ## Frontmatter (optional)
 
@@ -33,5 +48,5 @@ tags: [meta, data]
 ---
 ```
 
-`tags` makes the note show up in the Tags page. Unknown fields and malformed
+Unknown fields and malformed
 lines are reported by the build so a typo is never ignored.
