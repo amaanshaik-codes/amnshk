@@ -3,7 +3,7 @@
 // Each category is one note in Content/Readings/ (People, Psychology, ...).
 // Each link is assigned to its initial. Old letter headings can stay in
 // the vault, and new links can be appended anywhere below the introduction.
-const { byLetter, assignIds } = require('../lib/catalogue');
+const { byLetter, assignIds, letterIndex } = require('../lib/catalogue');
 
 module.exports = (ctx) => {
   const {
@@ -29,8 +29,10 @@ module.exports = (ctx) => {
   function renderReadingCategory(body, relativeDir, parsed = parseReadings(body)) {
     const { entries, prose } = parsed;
     const intro = ctx.markdownToHtml(prose.join('\n'), relativeDir);
-    const rendered = byLetter(entries, item => item.title).map(group => {
-      const letter = `<h2 class="readings-letter">${escapeHtml(group.letter)}</h2>`;
+    const groups = byLetter(entries, item => item.title);
+    const jumps = groups.length >= 8 ? letterIndex(groups, 'reading') : '';
+    const rendered = groups.map(group => {
+      const letter = `<h2 class="readings-letter" id="reading-${group.letter}">${escapeHtml(group.letter)}</h2>`;
       const items = group.items.map((item) => {
         const note = item.note ? ` <span class="item-note">${inlineMarkdown(item.note, relativeDir)}</span>` : '';
         return `<li id="${item.id}" class="${item.bulleted ? 'has-bullet' : 'no-bullet'}">${anchor(ctx.resolveMarkdownLink(item.href, relativeDir), escapeHtml(item.title))}${note}</li>`;
@@ -38,7 +40,7 @@ module.exports = (ctx) => {
       return `<div class="reading-group">${letter}<ul class="readings-list">${items}</ul></div>`;
     }).join('');
 
-    return `${intro}<div class="readings-category" data-count="${entries.length}">${rendered}</div>`;
+    return `${jumps}${intro}<div class="readings-category" data-count="${entries.length}">${rendered}</div>`;
   }
 
   function readingCategories(sourceDir, relativeDir) {

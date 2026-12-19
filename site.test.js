@@ -26,6 +26,29 @@ assert.match(book.body, /href="#chapter-2"/);
 assert.match(book.body, /id="chapter-2">Chapter Two/);
 assert.match(book.body, /12\. Note\./);
 
+const scan = render.renderBook([
+  'Example', 'By Jane', '', 'Contents', 'Chapter 1', 'Chapter 2', '====',
+  'CHAPTER 1', 'First section', 'CHAPTER 1', 'Second section',
+].join('\n'), 'Fallback', 'books');
+assert.match(scan.body, /<details class="printed">.*Contents.*<\/details>.*id="chapter-1">CHAPTER 1/s);
+assert.match(scan.body, /href="#chapter-1-2" aria-label="Chapter 2".*?>2<\/a>/);
+assert.match(scan.body, /id="chapter-1-2">CHAPTER 1<\/h2>.*Second section/s);
+assert.doesNotMatch(book.body, /class="printed"/);
+const notes = render.renderBook('====\nONE\nBody\n====\nTWO\nEnd\nNotes\n====\nChapter 1: Sources', 'Title', 'books');
+assert.equal((notes.body.match(/<h2 id="chapter-/g) || []).length, 2);
+const alphabet = [...'ABCDEFGH'].map(c => `[${c} title](https://example.org/${c})`).join('\n');
+const albums = render.renderMusicPage(alphabet);
+const readings = render.renderReadingCategory(alphabet, 'Readings');
+for (const letter of 'ABCDEFGH') {
+  for (const [page, prefix] of [[albums, 'album'], [readings, 'reading']]) {
+    assert.ok(page.includes(`href="#${prefix}-${letter}"`));
+    assert.ok(page.includes(`id="${prefix}-${letter}"`));
+  }
+}
+const { counterSvg } = require('./api/visitors');
+assert.match(counterSvg(12), /Visitors: 000012/);
+assert.match(counterSvg(1000000), /Visitors: 1000000/);
+
 assert.deepEqual(render.inlineTags('A #new/tag #work-day #123 \u0060#code\u0060 https://site.test/#ref\n~~~\n#sample\n~~~'), ['new/tag', 'work-day']);
 assert.equal(require('./lib/daycount').dayFromName('31-02-2027.md'), null);
 
@@ -40,6 +63,14 @@ for (const file of pages) {
   assert.equal((html.match(/src="\/api\/visitors"/g) || []).length, 1);
   assert.deepEqual(Array.from(html.matchAll(/src="\/badges\/([^"]+)"/g), m => m[1]), ['y2k-compliant.png', 'no-ai-human-content.png']);
   if (file === 'index.html') assert.match(html, />Personal website of Amaan Shaik<\/p>/);
+  const sections = [...html.matchAll(/<ul class="sections">.*?<\/ul>/gs)].map(match => match[0]);
+  assert.equal(sections.length, file === 'index.html' ? 1 : 2, file + ' should have section navigation');
+  if (file !== 'index.html') {
+    assert.equal(sections[0], sections[1], file + ' has different sections on mobile and desktop');
+    assert.match(html, /<details class="menu"><summary>Contents<\/summary>/);
+  }
+  const ids = Array.from(html.matchAll(/\sid="([^"]+)"/g), match => match[1]);
+  assert.equal(new Set(ids).size, ids.length, file + ' has ambiguous fragment targets');
   for (const [, value] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     const href = value.replaceAll('&amp;', '&').replaceAll('&#39;', "'");
     if (href.startsWith('#')) {

@@ -12,7 +12,7 @@
 // alphabetical run and each carries the first letter of its own title as the
 // grouping letter, so the heading in the file is only a visual aid.
 
-const { byLetter, assignIds } = require('../lib/catalogue');
+const { byLetter, assignIds, letterIndex } = require('../lib/catalogue');
 
 module.exports = (ctx) => {
   const { escapeHtml, anchor, inlineMarkdown } = ctx;
@@ -70,10 +70,11 @@ module.exports = (ctx) => {
         const note = album.note ? `<span class="album-note">${inlineMarkdown(album.note)}</span>` : '';
         return `<li id="${album.id}">${anchor(album.href, escapeHtml(album.name), ' class="album-name"')}${artist}${note}</li>`;
       }).join('');
-      return `<div class="album-group"><h2 class="album-letter">${escapeHtml(group.letter)}</h2><ul class="album-list">${items}</ul></div>`;
+      return `<div class="album-group"><h2 class="album-letter" id="album-${group.letter}">${escapeHtml(group.letter)}</h2><ul class="album-list">${items}</ul></div>`;
     };
 
-    return `<section class="music-page">${introHtml}<div class="album-index">${letterGroups.map(renderGroup).join('')}</div></section>`;
+    const jumps = letterGroups.length >= 6 ? letterIndex(letterGroups, 'album') : '';
+    return `<section class="music-page">${jumps}${introHtml}<div class="album-index">${letterGroups.map(renderGroup).join('')}</div></section>`;
   }
 
   return { renderMusicPage, parseAlbums };

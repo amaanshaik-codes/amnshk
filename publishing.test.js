@@ -45,6 +45,13 @@ try {
   for (const label of ['2 entries', '2 books', '2 articles', '2 albums', '2 games', '1 film', 'Trips', 'New year']) {
     assert.ok(home.includes(label), label);
   }
+  // A newly added public folder must be reachable from other sections.
+  assert.match(page('music.html'), /<a href="\/Trips\/"><span>Trips<\/span>/);
+  assert.match(page('music.html'), /<span aria-current="page"><span>Music<\/span>/);
+  assert.match(page('Trips/weekend.html'), /<a href="\/Trips\/" aria-current="location">/);
+  assert.match(page('Trips/weekend.html'), /<a class="parent" href="\/Trips\/">← Trips<\/a>/);
+  assert.match(page('file-tree/index.html'), /<details open><summary>.*href="\/Trips\/">Trips<\/a>/s);
+  assert.doesNotMatch(page('music.html'), /\.private|\.draft/);
   const oldDay = formatDay(dayFromName('31-12-2026.md'));
   const newDay = formatDay(dayFromName('01-01-2027.md'));
   assert.match(page('Journal Entries/index.html'), /January 2027.*December 2026/s);

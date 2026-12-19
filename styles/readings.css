@@ -1,10 +1,17 @@
-.readings-index, .readings-category, .album-index { columns: 2 17rem; column-gap: 3.5rem; padding: 0; margin: 1.5rem auto; }
-.readings-index { max-width: var(--measure); }
-.readings-index li { display: flex; gap: .5rem; align-items: baseline; padding-bottom: .7rem; break-inside: avoid; }
+.readings-index, .readings-category, .album-index { columns: 2 16rem; column-gap: 2rem; padding: 0; margin: 1.25rem 0 0; }
+.readings-index li { display: flex; gap: .5rem; align-items: baseline; padding-bottom: .75rem; break-inside: avoid; }
 .readings-index li::before { content: ''; }
 .readings-index a { order: -1; }
 .reading-group, .album-group { break-inside: avoid; padding-bottom: 1.2rem; }
 .readings-letter, .album-letter { margin-top: 0; }
 .readings-list { padding-left: 1.1rem; margin: 0; }
-.readings-list li { padding: .12rem 0; }
+.readings-list li { padding: .16rem 0; }
 .readings-list .no-bullet { list-style: none; margin-left: -1.1rem; }
+
+/* A small category reads as one short list with initials in the margin. */
+.readings-category:not(:has(.reading-group:nth-child(6))) { columns: 1; }
+.readings-category:not(:has(.reading-group:nth-child(6))) .reading-group {
+  display: grid; grid-template-columns: 2rem 1fr; align-items: baseline;
+  border-top: 1px solid var(--rule); padding-block: .55rem;
+}
+.readings-category:not(:has(.reading-group:nth-child(6))) .readings-letter { border: none; margin: 0; }

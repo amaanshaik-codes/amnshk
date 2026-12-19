@@ -13,7 +13,7 @@
 //   bad-about.js the "What's Bad About" archive
 //   generic.js   plain folder listing
 //   tags.js      tag index + tagged-note list
-//   home.js      the home page contents and live totals
+//   home.js      site sections and live totals
 //   tree.js      the File Tree page
 // ---------------------------------------------------------------------------
 

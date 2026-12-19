@@ -38,8 +38,12 @@ module.exports = (ctx) => {
       const relativePath = path.join(relativeDir, entry.name);
 
       if (entry.isDirectory()) {
-        lines.push(`${prefix}<a class="DIR" href="${urlPath(relativePath)}/">${escapeHtml(publicLabel(folderDisplayName(entry.name)))}</a></span>`);
-        lines.push(...renderTree(sourcePath, relativePath, childIndent));
+        const name = escapeHtml(publicLabel(folderDisplayName(entry.name)));
+        const children = renderTree(sourcePath, relativePath, childIndent);
+        const link = `<a class="DIR" href="${urlPath(relativePath)}/">${name}</a>`;
+        lines.push(children.length
+          ? `<details open><summary>${prefix}${link}</span></summary>${children.join('')}</details>`
+          : `${prefix}${link}</span>`);
         return;
       }
 

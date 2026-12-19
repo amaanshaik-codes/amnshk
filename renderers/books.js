@@ -32,6 +32,32 @@ module.exports = (ctx) => {
     };
   }
 
+  // In older scans the printed index duplicates the navigation. Only fold
+  // it when the end is identifiable, and keep every line available in HTML.
+  function printedIndexEnd(lines) {
+    const toc = lines.findIndex(line => /^(table of )?contents$/i.test(line.trim()));
+    if (toc < 0 || toc > 100) return 0;
+    const first = lines.slice(toc + 1).find(line => line.trim())?.trim();
+    if (!first) return 0;
+    for (let i = toc + 1; i < Math.min(lines.length, toc + 100); i++) {
+      const line = lines[i].trim();
+      if (/^#|^```|^~~~/.test(line)) return 0;
+      if (first === 'Cover' && line === 'Back Cover') return i + 1;
+      if (/^={3,}$/.test(line)) {
+        // A list of plates is also front matter when bracketed by dividers.
+        const next = lines.slice(i + 1).find(line => line.trim())?.trim();
+        if (/^list of illustrations$/i.test(next)) {
+          const end = lines.findIndex((text, index) => index > i && /^={3,}$/.test(text.trim()));
+          if (end > i) return end + 1;
+        }
+        return i + 1;
+      }
+      // Some printed indexes include page numbers but have no divider.
+      if (line && first !== line && first.replace(/\s+\d+$/, '') === line) return i;
+    }
+    return 0;
+  }
+
   function renderBook(source, fallback, dir) {
     const { title, author } = bookMeta(source, fallback);
     let text = parseProperties(source).body.trim();
@@ -43,16 +69,18 @@ module.exports = (ctx) => {
       text = text.slice(text.split('\n')[0].length);
     }
     const byline = author ? `<p class="dateline">By ${escapeHtml(author)}</p>` : '';
-    // Markdown books use headings. For plain text, prefer numbered markers
-    // after a divider so a printed contents list doesn't steal the anchors.
+    // Skip the printed index before finding chapters. In plain-text books
+    // only a divider can distinguish a bare number from a page number.
     const chapters = [];
     const numberWord = /^(?:chapter +)?(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|\d+)$/i;
     const numbered = /^chapter\s+(\d+|[ivxlcdm]+)(?:[.: –—-]+.+)?$/i;
     const lines = text.split(/\r?\n/);
+    const front = printedIndexEnd(lines);
     const candidates = [];
-    let divider = false;
+    let divider = front > 0;
     let fence = '';
     lines.forEach((raw, i) => {
+      if (i < front) return;
       const line = raw.trim();
       const marker = line.match(/^(`{3,}|~{3,})/);
       if (fence) {
@@ -65,30 +93,39 @@ module.exports = (ctx) => {
       const heading = line.match(/^#{1,2}\s+(.+)$/);
       const label = (heading ? heading[1] : line).replace(/^C H A P T E R +([0-9 ]+)$/i,
         (_, digits) => 'CHAPTER ' + digits.replaceAll(' ', ''));
-      const explicit = Boolean(heading || (divider && numberWord.test(label)));
-      if (explicit || numbered.test(label) || (/^chapter /i.test(label) && numberWord.test(label))) candidates.push({ i, explicit, label });
+      if (heading || numbered.test(label) || ((divider || /^chapter /i.test(label)) && numberWord.test(label))) {
+        candidates.push({ i, heading: Boolean(heading), divider: divider && numberWord.test(label), label });
+      }
       divider = false;
     });
-    const hasExplicit = candidates.some(c => c.explicit);
+    // Repeated dividers identify the chapters in scans that list them
+    // again in the endnotes. One divider may just end the printed index.
+    const marked = candidates.filter(c => c.heading || c.divider);
+    const headings = marked.length > 1 || marked.some(c => c.heading) ? marked : candidates;
     const seen = new Map();
     let start = 0;
     const parts = [];
     const prose = end => ctx.markdownToHtml(lines.slice(start, end).join('\n'), dir, { preserveLines: true });
-    for (const { i, explicit, label } of candidates) {
-      if (hasExplicit && !explicit) continue;
+    if (front) {
+      parts.push(`<details class="printed"><summary>Front matter and printed contents</summary>${prose(front)}</details>`);
+      start = front;
+    }
+    for (const { i, label } of headings) {
       const n = label.match(numbered)?.[1] || String(chapters.length + 1);
       const count = (seen.get(n) || 0) + 1;
       seen.set(n, count);
       const id = 'chapter-' + n + (count > 1 ? '-' + count : '');
-      const caption = count > 1 ? `${n} (${count})` : n;
-      chapters.push(`<a href="#${id}" title="${ctx.escapeAttr(label)}">${caption}</a>`);
+      // Scans may repeat a printed number. Use reading order for the
+      // shortcuts, retaining old fragment URLs and the original heading.
+      const position = chapters.length + 1;
+      chapters.push(`<a href="#${id}" aria-label="Chapter ${position}" title="${ctx.escapeAttr(label)}">${position}</a>`);
       parts.push(prose(i), `<h2 id="${id}">${ctx.inlineMarkdown(label, dir)}</h2>`);
       start = i + 1;
     }
     parts.push(prose(lines.length));
     const html = parts.join('\n');
-    const jumps = chapters.length > 1 ? `<nav class="chapters" aria-label="Chapters">Chapters ${chapters.join(' ')}</nav>` : '';
-    return { title, author, body: `<article class="reader book-viewer">${byline}${jumps}${html}<p><a href="#main-content">Back to top</a></p></article>` };
+    const jumps = chapters.length > 1 ? `<nav class="chapters" aria-label="Chapters"><span>Chapters</span>${chapters.join(' ')}<a class="to-top" href="#top">↑ Top</a></nav>` : '';
+    return { title, author, body: `${byline}${jumps}<article class="reader book-viewer">${html}</article>` };
   }
 
   function renderBooksListing(sourceDir, relativeDir) {

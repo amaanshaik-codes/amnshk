@@ -75,7 +75,7 @@ This document explains how the site works in plain English, for someone who isn'
 
 | Section | Folder name match | Custom rendering |
 |---------|-------------------|------------------|
-| Home | `Welcome.md` | `renderers/home.js` builds the contents list and calculates counts using the section renderers. New public top-level items follow the known sections in alphabetical order. |
+| Home | `Welcome.md` | `renderers/home.js` builds the shared contents list and calculates counts using the section renderers. New public top-level items follow the known sections in alphabetical order. |
 | Journal | `journal`, `journalish`, `journal entries` | `renderers/journal.js` groups the day numbers by month. All entry links point to the plain `.txt` body, including tags, the file tree, wikilinks and the homepage preview. Use the browser’s Back button to return. The local server and Vercel redirect old five-digit HTML bookmarks to the text files. |
 | Readings | `readings` | `renderers/readings.js` counts articles per category and keeps letter groups together. Either `index.md` or `Index.md` supplies the introduction. |
 | Books | `books` or `book` | `renderers/books.js` displays titles and bylines in the index and reader. It preserves printed numbers and line breaks. Use `##` for chapter headings. Older books can use a divider followed by a number word or a plain numbered chapter line. The reader creates jump links when it recognizes at least two chapters. |
@@ -95,9 +95,9 @@ The build recreates this index from scratch. Removing the last item with a tag a
 
 ### Layout and typography
 
-The home page uses a larger masthead, an illustration from `assets/beetle.svg` and a two-column contents list with dotted leaders. Each inner HTML page has a smaller masthead, a single page heading and a link to its parent section when there is one. The section link is a regular URL, so it also works on a fresh tab.
+The masthead links home. Home, File Tree and Tags sit at the upper right. Each inner page links to its parent folder when it has one. The desktop Contents column shows every public section, live counts and the current page’s tags. The same list appears below the introduction on small home screens and in a native Contents menu on other small screens. A folder name in File Tree opens the folder index. The plus or minus beside it expands or collapses its files.
 
-The `.site-shell` sets the full width for the header, archives and footer. The narrower `.reader` column is for continuous prose. Music and Readings use CSS columns so the same HTML can flow down a single column on phones. `styles/mobile.css` controls the narrower layouts.
+The `.site-shell` sets the overall width. The narrower `.reader` column limits the length of lines. Reading lists and albums use CSS columns where there is room. Book chapters and longer alphabetical indexes have jump links that stay in view while scrolling, except on short screens or for unusually long indexes. Book shortcuts follow reading order and preserve the old fragment URLs, including for duplicated numbers in scans. When a printed contents list has a recognizable end, a disclosure labelled “Front matter and printed contents” keeps it available above the text.
 
 ### How to add a new special section
 
@@ -124,7 +124,7 @@ The generated pages need no JavaScript. Links, chapter jumps, the journal archiv
     - `SET visitor:<hash> 1 NX EX 400days` — only succeeds first time.
     - If first visit, `INCR visitor:total`.
     - Returns total.
-  - Draws a tiny SVG pill (`VISITORS 000123`) and returns it with `Cache-Control: no-store`.
+  - Draws a small rectangular SVG counter (`VISITORS 000123`) and returns it with `Cache-Control: no-store`.
 
 ### At build time (Node.js)
 
@@ -140,11 +140,11 @@ The generated pages need no JavaScript. Links, chapter jumps, the journal archiv
 | **Site colours** | `styles/base.css` → `:root` variables (`--surface`, `--text`, `--link`, `--hover`, `--ink`, `--rule`) |
 | **Fonts** | Set `--font-serif` in `styles/base.css`. Journal entries use the browser’s plain-text font. |
 | **Font weights used** | `styles/base.css` → body, headings, masthead and link rules |
-| **Column width** | `styles/base.css` → `--content-w` (archives, `51rem`) and `--measure` (prose, `42rem`) |
+| **Column width** | `styles/base.css` → `--content-w` (site, `61.5rem`) and `--measure` (prose, `42rem`) |
 | **Gutter/padding** | `styles/base.css` → `--gutter` (default `1.5rem`); mobile override in `styles/mobile.css` |
 | **Home page content** | `Content/Welcome.md` |
-| **Home page contents** | `renderers/home.js` sets the order and count labels. Public sections appear automatically. To hide one, prefix its name with `.` or add it to `isHiddenContent()` in `lib/markdown.js`. |
-| **Navigation links (header)** | `build.js` → `navigation` array at the top |
+| **Site contents** | `renderers/home.js` sets the order and count labels. Public sections appear automatically. To hide one, prefix its name with `.` or add it to `isHiddenContent()` in `lib/markdown.js`. |
+| **Navigation links (header)** | `build.js` → `navigation` array for the site shortcuts and `layout()` for the parent link |
 | **Footer badges** | `build.js` → `badges` array. Source images in `assets/badges/`. |
 | **Footer email / text** | `build.js` → footer template in `layout()` |
 | **Masthead** | `build.js` → header block in `layout()`; `.masthead` in `styles/base.css` |

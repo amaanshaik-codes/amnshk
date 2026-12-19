@@ -48,7 +48,10 @@ module.exports = (ctx) => {
     const line = ctx.firstContentLine(source.trim().replace(dateLine, ''));
     const preview = ctx.stripInline(line || '');
     const snippet = preview.length > 130 ? preview.slice(0, 130).replace(/\s+\S*$/, '') + '…' : preview;
-    return `<aside class="latest"><strong>Latest journal entry</strong> &nbsp; <a href="${journalHref(dir.name, day)}">Day ${formatDay(day)}</a> &middot; ${dateFormat.format(dayToDate(day))}${snippet ? `<p>${escapeHtml(snippet)}</p>` : ''}</aside>`;
+    return `<section class="latest"><h2>Latest journal entry</h2>
+      <div><a href="${journalHref(dir.name, day)}">Day ${formatDay(day)}</a>
+      <time datetime="${dayToDate(day).toISOString().slice(0, 10)}">${dateFormat.format(dayToDate(day))}</time></div>
+      ${snippet ? `<p>${escapeHtml(snippet)}</p>` : ''}</section>`;
   }
 
   return { journalEntries, renderJournalListing, latestJournal };

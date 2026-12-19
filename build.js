@@ -22,17 +22,16 @@ const root = __dirname;
 const contentRoot = path.join(root, 'Content');
 const outputRoot = path.join(root, 'public');
 const builtAtDate = new Date();
-const builtAt = `${new Intl.DateTimeFormat('en-IN', {
+const builtAt = new Intl.DateTimeFormat('en-IN', {
   dateStyle: 'long',
-  timeStyle: 'short',
   timeZone: 'Asia/Kolkata'
-}).format(builtAtDate)} IST`;
+}).format(builtAtDate);
 
-// Add future header buttons here. Each item becomes one link in the header.
+// The same shortcuts appear on every HTML page.
 const navigation = [
-  { label: 'Home', href: '/', path: '/' },
-  { label: 'File Tree', href: '/file-tree/', path: '/file-tree/' },
-  { label: 'Tags', href: '/tags/', path: '/tags/' },
+  { label: 'Home', href: '/' },
+  { label: 'File Tree', href: '/file-tree/' },
+  { label: 'Tags', href: '/tags/' },
 ];
 
 const badges = [
@@ -103,6 +102,9 @@ function findContentFile(target) {
   return matches[0] || null;
 }
 
+// Read the directory once so headers, counts and links agree on every page.
+const sections = renderers.siteSections(contentRoot, renderers);
+
 function renderTagLinks(tags) {
   if (!tags.length) return '';
   const links = tags.map((tag) => `<a href="${md.urlPath(path.join('tags', tag) + path.sep)}">#${md.escapeHtml(tag)}</a>`).join(' ');
@@ -112,19 +114,27 @@ function renderTagLinks(tags) {
 function layout(title, body, currentPath = '/', tags = []) {
   const description = 'AMNSHK, Amaan Shaik\'s personal site, journals, lists, and books.';
   const home = currentPath === '/';
-  const navLink = ({ label, href, path: linkPath }) => currentPath === linkPath
-    ? `<li><span aria-current="page">${label}</span></li>`
-    : `<li><a href="${href}">${label}</a></li>`;
+  const navLink = ({ label, href }) => currentPath === href
+    ? `<span aria-current="page">${label}</span>`
+    : `<a href="${href}">${label}</a>`;
   const parents = currentPath.split('/').filter(Boolean).slice(0, -1);
-  const trail = parents.map((part, index) => {
-    const label = md.publicLabel(decodeURIComponent(part));
-    return `<a href="/${parents.slice(0, index + 1).join('/')}/">${md.escapeHtml(label)}</a>`;
-  });
-  const breadcrumbs = trail.length ? `<nav class="breadcrumbs" aria-label="Parent sections">${trail.join(' / ')}</nav>` : '';
+  const parent = parents.length
+    ? `<a class="parent" href="/${parents.join('/')}/">← ${md.escapeHtml(md.publicLabel(decodeURIComponent(parents.at(-1))))}</a>`
+    : '';
+  const list = renderers.sectionList(sections, currentPath);
+  const topics = renderTagLinks(tags);
+  const directory = `<nav class="contents" aria-label="Sections"><h2>Contents</h2>${list}${topics}</nav>`;
+  const mobileMenu = `<div class="mobile-links"><details class="menu"><summary>Contents</summary>${list}${topics}</details>${parent}</div>`;
   // The masthead (home) or page title owns the single top-level heading.
   body = body.replace(/<(\/?)h1>/g, '<$1h2>');
-  const heading = home ? '' : `<h1>${md.escapeHtml(title)}</h1>`;
+  const heading = home ? '' : `<div class="page-title"><h1>${md.escapeHtml(title)}</h1>${parent}</div>`;
   const brandTag = home ? 'h1' : 'div';
+  const content = home
+    ? `<main class="page-grid" id="main-content">${body}${directory}${renderers.latestJournal(contentRoot)}</main>`
+    : `<div class="page-grid">
+      ${directory}
+      <main id="main-content">${heading}${body}</main>
+    </div>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -138,28 +148,24 @@ function layout(title, body, currentPath = '/', tags = []) {
   <title>${md.escapeHtml(title)} \u00b7 AMNSHK</title>
   <link rel="stylesheet" href="/style.${CSS_HASH}.css">
 </head>
-<body>
+<body id="top">
   <a class="skip-link" href="#main-content">Skip to content</a>
   <div class="site-shell${home ? ' home' : ''}">
   <header>
     <${brandTag} class="masthead"><a href="/">A<span>MN</span>S<span>HK</span></a></${brandTag}>
-    ${home ? '<p class="byline">Personal website of Amaan Shaik</p>' : ''}
-    <nav aria-label="Primary navigation">
-      <ul>${navigation.map(navLink).join('')}</ul>
-    </nav>
+    <p class="byline">Personal website of Amaan Shaik</p>
+    <nav class="indexes" aria-label="Site navigation">${navigation.map(navLink).join('<span aria-hidden="true">·</span>')}</nav>
+    ${home ? '' : mobileMenu}
   </header>
-  <main id="main-content">${breadcrumbs}${heading}${renderTagLinks(tags)}${body}</main>
+  ${content}
   <footer>
-    <div class="footer-inner">
-      <div class="footer-meta">
-        <p><a href="mailto:amaanshaik.work@gmail.com">amaanshaik.work@gmail.com</a></p>
-        <p>Updated ${builtAt}</p>
-      </div>
-      <div class="badges" aria-label="Web badges">
-        ${badges.map(([file, label]) => `<span class="badge"><img src="/badges/${file}" width="160" height="36" alt="${label}"></span>`).join('')}
-      </div>
-      <div class="visit-counter"><img src="/api/visitors" alt="Visitor count" width="131" height="22" decoding="async" fetchpriority="low"></div>
+    <div class="contact"><a href="mailto:amaanshaik.work@gmail.com">amaanshaik.work@gmail.com</a>
+      <span>Updated ${builtAt}</span></div>
+    <div class="badges">
+      ${badges.map(([file, label]) => `<img src="/badges/${file}" width="108" height="24" alt="${label}">`).join('')}
+      <img class="visit-counter" src="/api/visitors" alt="Visitor count" width="108" height="24" decoding="async" fetchpriority="low">
     </div>
+    ${home ? '' : '<a class="back-top" href="#top">↑ Top</a>'}
   </footer>
   </div>
 </body>
@@ -273,9 +279,7 @@ const welcomeSource = fs.existsSync(path.join(contentRoot, 'Welcome.md'))
   ? fs.readFileSync(path.join(contentRoot, 'Welcome.md'), 'utf8')
   : '';
 const welcomeNote = md.parseProperties(welcomeSource);
-const homeBody = `<div class="welcome"><img src="/beetle.svg" width="150" height="166" alt=""><div>${md.markdownToHtml(welcomeNote.body, '')}</div></div>
-  ${renderers.renderHomeCategories(contentRoot, renderers)}
-  ${renderers.latestJournal(contentRoot)}`;
+const homeBody = `<section class="welcome"><img src="/beetle.svg" width="150" height="166" alt=""><h2>Welcome</h2>${md.markdownToHtml(welcomeNote.body, '')}</section>`;
 fs.writeFileSync(path.join(outputRoot, 'index.html'), layout('Home', homeBody, '/', welcomeNote.tags.map(renderers.tagSlug)));
 
 const tagsDir = path.join(outputRoot, 'tags');
@@ -291,7 +295,7 @@ for (const tag of renderers.tagNames()) {
 const fileTreeDir = path.join(outputRoot, 'file-tree');
 fs.mkdirSync(fileTreeDir, { recursive: true });
 const rootTree = renderers.renderTree(contentRoot);
-const rootListing = rootTree.length ? `<pre class="tree">${rootTree.join('\n')}</pre>` : '<p>No entries yet.</p>';
+const rootListing = rootTree.length ? `<div class="tree">${rootTree.join('')}</div>` : '<p>No entries yet.</p>';
 fs.writeFileSync(path.join(fileTreeDir, 'index.html'), layout('File Tree', `${rootListing}<p>${renderers.countDirectories(contentRoot)} directories, ${renderers.countFiles(contentRoot)} files</p>`, '/file-tree/'));
 fs.writeFileSync(path.join(outputRoot, '404.html'), layout('Page not found', '<p><a href="/">Return home</a> or <a href="/file-tree/">browse the File Tree</a>.</p>', ''));
 

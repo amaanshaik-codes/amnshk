@@ -2,11 +2,11 @@
 // sections have a reading order and live totals, new ones follow A-Z.
 module.exports = ctx => {
   const { fs, path, displayName, publicLabel, escapeHtml, urlPath, outputName } = ctx;
-  const order = ['journal', 'films', 'readings', 'games', 'books', 'music', "what's bad about", 'links'];
+  const order = ['journal', 'readings', 'books', "what's bad about", 'films', 'games', 'music', 'links'];
   const units = new Map([['films', 'film'], ['games', 'game'], ['links', 'site']]);
-  const amount = (n, unit, plural = unit + 's') => n + ' ' + (n === 1 ? unit : plural);
+  const amount = (n, unit, plural = unit + 's') => ({ n, label: n + ' ' + (n === 1 ? unit : plural) });
 
-  function renderHomeCategories(root, renderers) {
+  function siteSections(root, renderers) {
     const entries = ctx.sortEntries(fs.readdirSync(root, { withFileTypes: true }))
       .filter(entry => entry.name.toLowerCase() !== 'welcome.md' && ctx.isListed(root, entry))
       .map(entry => {
@@ -29,10 +29,22 @@ module.exports = ctx => {
         const rank = order.indexOf(key);
         return { rank: rank < 0 ? order.length : rank, href, detail, label: publicLabel(displayName(name)) };
       }).sort((a,b) => a.rank - b.rank);
-    if (!entries.length) return '';
-    const links = entries.map(({href, detail, label}) =>
-      `<li><a href="${href}">${escapeHtml(label)}</a>${detail ? `<span class="leader"></span><span class="total">${detail}</span>` : ''}</li>`).join('');
-    return `<nav class="contents" aria-label="Contents"><h2>Contents</h2><ul>${links}</ul></nav>`;
+    return entries;
   }
-  return { renderHomeCategories };
+
+  function sectionList(sections, currentPath) {
+    const links = sections.map(({ href, detail, label }) => {
+      const current = currentPath === href;
+      const ancestor = href.endsWith('/') && currentPath.startsWith(href);
+      const count = detail ? `<span class="leader"></span><span class="total" title="${detail.label}"><span aria-hidden="true">${detail.n}</span><span class="sr-only">${detail.label}</span></span>` : '';
+      const content = `<span>${escapeHtml(label)}</span>${count}`;
+      const link = current
+        ? `<span aria-current="page">${content}</span>`
+        : `<a href="${href}"${ancestor ? ' aria-current="location"' : ''}>${content}</a>`;
+      return '<li>' + link + '</li>';
+    }).join('');
+    return '<ul class="sections">' + links + '</ul>';
+  }
+
+  return { siteSections, sectionList };
 };

@@ -1,6 +1,6 @@
 // Films and links start with a link per entry. Games add letter headings and
 // may have an italic platform after the title. Preserve the prose before them.
-const { byLetter, assignIds } = require('../lib/catalogue');
+const { byLetter, assignIds, letterIndex } = require('../lib/catalogue');
 
 module.exports = ({ parseLinkLine, markdownToHtml, inlineMarkdown, anchor, escapeHtml, resolveMarkdownLink }) => {
   function catalogue(body, kind) {
@@ -36,9 +36,7 @@ module.exports = ({ parseLinkLine, markdownToHtml, inlineMarkdown, anchor, escap
 
   function renderCatalogue(body, kind, parsed = catalogue(body, kind)) {
     const { intro, groups } = parsed;
-    const letters = groups.filter(g => g.letter && g.items.length);
-    const jumps = letters.length > 1
-      ? `<nav class="letters" aria-label="Jump to letter">${letters.map(g => `<a href="#game-${g.letter}">${g.letter}</a>`).join(' ')}</nav>` : '';
+    const jumps = letterIndex(groups, 'game');
     const renderItem = item => {
       const title = anchor(resolveMarkdownLink(item.href, ''), escapeHtml(item.title.trim()));
       const platform = item.platform ? ` <em class="item-note">${inlineMarkdown(item.platform)}</em>` : '';
@@ -48,7 +46,8 @@ module.exports = ({ parseLinkLine, markdownToHtml, inlineMarkdown, anchor, escap
       const head = group.letter ? `<h2 id="game-${group.letter}" class="letter-heading">${group.letter}</h2>` : '';
       return `${head}<ul class="catalogue">${group.items.map(renderItem).join('')}</ul>`;
     }).join('');
-    return `<div class="reader">${markdownToHtml(intro.join('\n'))}${jumps}${list}</div>`;
+    const introduction = markdownToHtml(intro.join('\n'));
+    return `${jumps}<div class="reader">${introduction}${list}</div>`;
   }
 
   return { catalogue, renderCatalogue };
