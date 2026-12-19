@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-105 -118 210 236">
+  <title>Stag beetle</title>
+  <defs>
+    <pattern id="hatch" width="3" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(27)">
+      <path d="M0 0V4" stroke="#23231f" stroke-width="1.6"/>
+    </pattern>
+    <g id="half" fill="#20221e" stroke="#20221e" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Antenna and mandible -->
+      <path fill="none" stroke-width="1.8" d="M23-51Q47-64 42-74L48-86 55-92"/>
+      <path d="M43-73L50-78 46-79 54-81 49-83 58-85 53-87 60-92Q51-94 46-85Z"/>
+      <path d="M8-49C13-66 24-69 18-87L12-86 14-92Q6-100 7-110L15-102 17-108 20-98C36-85 28-70 20-55L16-48Z"/>
+      <path stroke="#f9f5e9" fill="none" d="M17-56Q34-85 19-96M15-62Q20-69 22-77"/>
+      <!-- Jointed front leg, serrated tibia -->
+      <path d="M25-26Q37-32 52-49L56-45C52-36 41-25 30-22Z"/>
+      <path d="M52-45L55-60 53-67 56-66 55-75 59-72 60-83 63-79 67-88 68-72 63-74 64-62 61-65 60-55 56-46Z"/>
+      <path stroke-width="1.8" fill="none" d="M61-79L66-92 72-95 75-101 81-104 83-110M81-104L87-106"/>
+      <!-- Middle leg -->
+      <path d="M25 3Q37-4 56 0L59 4Q46 9 31 8ZM56 1L69-6 69-10 73-9 79-17 80-13 86-20 82-10 71-3 60 4Z"/>
+      <path fill="none" stroke-width="1.7" d="M82-14L86-25 90-29 89-35 94-40M89-35L88-42"/>
+      <!-- Hind leg -->
+      <path d="M25 22Q42 25 59 42L57 46Q41 43 28 32ZM59 42L65 55 69 55 69 63 75 64 73 69 80 76 74 74 75 80 67 68 58 49 55 44Z"/>
+      <path fill="none" stroke-width="2" d="M73 73L80 82 81 88 87 94 88 101M87 94L93 98"/>
+      <path stroke="#f9f5e9" fill="none" d="M37-30L52-45M56-51L63-76M37 2L55 2M61 0L78-12M35 29L54 41M60 48L71 69"/>
+      <!-- Head, eye and pronotum -->
+      <path d="M0-58L8-62 24-58 26-46 22-31H0Z"/>
+      <ellipse cx="25" cy="-46" rx="4.3" ry="6"/>
+      <path d="M0-54L7-57 20-55 20-46 14-37H0" fill="#d6ceb4"/>
+      <path d="M0-54L7-57 20-55 20-46 14-37H0" fill="url(#hatch)"/>
+      <path d="M2-51Q9-48 15-52M0-44L13-42 7-40"/>
+      <path fill="none" stroke="#f9f5e9" d="M25-50Q22-46 26-42M8-60L22-57"/>
+      <path d="M0-36Q12-36 24-40Q39-29 37-11L31 0 4 3 0-1Z" stroke-width="2"/>
+      <path d="M0-33Q15-34 24-37Q35-25 33-13L28-5 0-4" fill="#d6ceb4"/>
+      <path d="M0-33Q15-34 24-37Q35-25 33-13L28-5 0-4" fill="url(#hatch)"/>
+      <path d="M1-30Q7-12 1-8M21-34Q41-12 17-6Q34-18 21-34M6-25Q16-20 12-12Q19-21 6-25"/>
+      <path fill="none" stroke="#f9f5e9" d="M2-2Q32-1 33-8M26-35Q36-25 35-15"/>
+      <!-- Ribbed wing case -->
+      <path d="M0-1L29-3C38-4 42 13 42 35Q42 86 14 97L0 99Z" stroke-width="2.2"/>
+      <path d="M2 8L8 1 30 0Q41 8 38 47Q35 88 2 96Z" fill="#b4a886"/>
+      <path d="M2 8L8 1 30 0Q41 8 38 47Q35 88 2 96Z" fill="url(#hatch)"/>
+      <g fill="none" stroke-width="1.25">
+        <path d="M5 6Q7 48 4 95M9 3Q14 65 6 94M13 3Q21 64 8 93M17 2Q29 61 10 93M21 1Q37 63 12 92M25 1Q42 64 14 92M29 1Q48 51 18 89"/>
+        <path d="M2 86Q17 84 28 68M1 89Q23 83 31 62M2 92Q30 82 34 53M4 94Q33 85 36 48"/>
+      </g>
+      <path fill="none" stroke="#f9f5e9" stroke-width="1.4" d="M3 10L3 53M8 6Q11 27 9 44M12 10Q16 28 14 38M16 6L19 26M23 3L28 23M31 2Q46 37 33 68M2 97Q12 95 19 90"/>
+    </g>
+  </defs>
+  <g transform="rotate(23)">
+    <use xlink:href="#half"/>
+    <use xlink:href="#half" transform="scale(-1 1)"/>
+  </g>
+</svg>
