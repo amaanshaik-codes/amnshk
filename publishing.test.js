@@ -64,7 +64,10 @@ try {
   assert.match(page('Trips/Day trips/place.html'), /<h1 .*href="\/Trips\/".*href="\/Trips\/Day%20trips\/".*Place/);
   assert.equal(source('Trips/Day trips/INDEX.md'), '');
   assert.ok(!fs.existsSync(path.join(tmp, 'Content/.private/INDEX.md')));
-  assert.match(page('file-tree/index.html'), /<details open><summary>.*href="\/Trips\/">Trips<\/a>/s);
+  const tree = page('file-tree/index.html');
+  assert.match(tree, /href="\/Trips\/">Trips<\/a><\/span>\s*<details open><summary>/);
+  assert.match(tree, /<time datetime="2027-01-01">1 Jan 2027<\/time>/);
+  assert.match(tree, /<li data-icon="folder"><a href="\/Trips\/"/);
   assert.doesNotMatch(page('music.html'), /\.private|\.draft/);
   const oldDay = formatDay(dayFromName('31-12-2026.md'));
   const newDay = formatDay(dayFromName('01-01-2027.md'));

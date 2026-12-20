@@ -1,11 +1,10 @@
 .readings-index, .readings-category, .album-index { columns: 2 16rem; column-gap: 2rem; padding: 0; margin: 1.25rem 0 0; }
-.readings-index li { display: flex; gap: .5rem; align-items: baseline; padding-bottom: .75rem; break-inside: avoid; }
-.readings-index li::before { content: ''; }
-.readings-index a { order: -1; }
+.readings-index { list-style: none; }
+.readings-index li { break-inside: avoid; }
 .reading-group, .album-group { break-inside: avoid; padding-bottom: 1.2rem; }
 .readings-letter, .album-letter { margin-top: 0; }
 .readings-list { padding-left: 1.1rem; margin: 0; }
-.readings-list li { padding: .16rem 0; }
+.readings-list a { display: inline-block; padding-block: .3rem; }
 .readings-list .no-bullet { list-style: none; margin-left: -1.1rem; }
 
 /* A small category reads as one short list with initials in the margin. */

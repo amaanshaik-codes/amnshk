@@ -56,6 +56,9 @@ This document explains how the site works in plain English, for someone who isn'
 | `validate.js` | Post-build check: every `.md` has an output file; journal entries use the HTML reader; each section's notes match its line format; frontmatter is readable. |
 | `dev-server.js` | Local preview on http://localhost:3000 that rebuilds when `Content/` changes. |
 | `assets/intro.js`, `renderers/intro.js` | Shared preview for folder and catalogue introductions. |
+| `assets/icons.svg` | A single strip of 16-pixel icons for the section list and email. |
+| `assets/filter.js` | Filters the File Tree and Tags in the browser. |
+| `assets/jumps.js` | Measures the chapter or letter shortcuts and folds them into a button when space is tight. |
 | `assets/visitors.js` | Requests the counter on first visibility. |
 | `visits.test.js` | Checks anonymous visitor grouping, traffic filters and service failures without contacting production. |
 | `markdown.test.js` | Unit tests for the Markdown engine. |
@@ -98,9 +101,9 @@ The build recreates this index from scratch. Removing the last item with a tag a
 
 ### Layout and typography
 
-The masthead links home. Home, File Tree and Tags sit at the upper right. Inner headings link each ancestor in a path such as `Readings/Economics`. A journal day shows just the path, date and entry. The desktop Contents column shows every public section, live counts and the current page’s tags. The same list appears below the introduction on small home screens and in a native Contents menu on other small screens. A folder name in File Tree opens the folder index. The plus or minus beside it expands or collapses its files.
+The masthead links home. Home, File Tree and Tags sit at the upper right. Inner headings link each ancestor in a path such as `Readings/Economics`. A journal day shows just the path, date and entry. The desktop Contents column shows every public section, live counts and the current page’s tags. The same list appears below the introduction on small home screens and in a native Contents menu on other small screens. In File Tree, the folder link opens its index. The count and plus or minus independently expand or collapse its files. Folders with at least 12 children start closed. The File Tree filter matches names, day numbers and dates. Clearing a filter restores open folders.
 
-The `.site-shell` sets the overall width. The narrower `.reader` column limits the length of lines. Reading lists and albums use CSS columns where there is room. Book chapters and longer alphabetical indexes have jump links that stay in view while scrolling, except on short screens or for unusually long indexes. Book shortcuts follow reading order and preserve the old fragment URLs, including for duplicated numbers in scans. When a printed contents list has a recognizable end, a disclosure labelled “Front matter and printed contents” keeps it available above the text.
+The `.site-shell` sets the overall width. The narrower `.reader` column limits the length of lines. The desktop paper frame stays off individual journal pages. `styles/print.css` removes navigation and expands introductions for printing. Reading lists and albums use CSS columns where there is room. Chapter and letter shortcuts fit on a single sticky line on taller screens. Narrow views get a button to reveal the links. Without scripting the complete index wraps in normal page flow. Book shortcuts follow reading order and preserve the old fragment URLs, including for duplicated numbers in scans. When a printed contents list has a recognizable end, a disclosure labelled “Front matter and printed contents” keeps it available above the text.
 
 ### How to add a new special section
 
@@ -117,6 +120,8 @@ The `.site-shell` sets the overall width. The narrower `.reader` column limits t
 ### In the browser
 
 Links, journal entries and navigation work without JavaScript. With scripting enabled, `assets/intro.js` measures each introduction at its rendered width. The **Read more** control appears only when the text exceeds two lines. Without JavaScript the complete text is visible.
+
+The File Tree and Tags filters work only on the current page. Search terms stay in memory.
 
 On the first visible view, `assets/visitors.js` requests `/api/visitors?visit=1`. The footer displays the SVG. Journal pages omit the footer but participate in the same count. Automated browsers and the fallback badge for readers who disable scripts use the read-only `/api/visitors` URL. The local preview always shows zero and never contacts Redis.
 
@@ -142,7 +147,7 @@ On the first visible view, `assets/visitors.js` requests `/api/visitors?visit=1`
 | **Site colours** | `styles/base.css` → `:root` variables (`--surface`, `--text`, `--link`, `--hover`, `--ink`, `--rule`) |
 | **Fonts** | Set `--font-serif` in `styles/base.css`. Journal entries share this font. |
 | **Font weights used** | `styles/base.css` → body, headings, masthead and link rules |
-| **Column width** | `styles/base.css` → `--content-w` (site, `61.5rem`) and `--measure` (prose, `42rem`) |
+| **Column width** | `styles/base.css` → `--content-w` (site, `62rem`) and `--measure` (prose, `42rem`) |
 | **Gutter/padding** | `styles/base.css` → `--gutter` (default `1.5rem`); mobile override in `styles/mobile.css` |
 | **Home page content** | `Content/Welcome.md` |
 | **Site contents** | `renderers/home.js` sets the order and count labels. Public sections appear automatically. To hide one, prefix its name with `.` or add it to `isHiddenContent()` in `lib/markdown.js`. |

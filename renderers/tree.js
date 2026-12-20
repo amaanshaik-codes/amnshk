@@ -1,5 +1,7 @@
 // File Tree: the classic `tree` listing of Content/, as on a Unix terminal.
 // Each note links to its page. Journal entries use their day number.
+const { dayToDate } = require('../lib/daycount');
+const dateLabel = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 
 module.exports = (ctx) => {
   const {
@@ -40,8 +42,12 @@ module.exports = (ctx) => {
         const name = escapeHtml(publicLabel(folderDisplayName(entry.name)));
         const children = renderTree(sourcePath, relativePath, childIndent);
         const link = `<a class="DIR" href="${urlPath(relativePath)}/">${name}</a>`;
+        // The folder link and the disclosure are two distinct controls.
+        // Keep large archives folded so later sections remain easy to find.
         lines.push(children.length
-          ? `<details open><summary>${prefix}${link}</span></summary>${children.join('')}</details>`
+          ? `<div class="tree-branch">${prefix}${link}</span>
+              <details${children.length < 12 ? ' open' : ''}><summary><span class="sr-only">${name}, </span>${children.length}<span class="sr-only"> ${children.length === 1 ? 'item' : 'items'}</span></summary>${children.join('')}</details>
+            </div>`
           : `${prefix}${link}</span>`);
         return;
       }
@@ -49,7 +55,10 @@ module.exports = (ctx) => {
       if (entry.name.toLowerCase().endsWith('.md')) {
         const destinationName = outputName(entry.name, relativePath);
         const publicPath = path.join(relativeDir, destinationName);
-        lines.push(`${prefix}<a class="EXEC" href="${urlPath(publicPath)}">${escapeHtml(inJournal ? displayName(destinationName) : displayName(entry.name))}</a></span>`);
+        const date = inJournal ? dayToDate(dayFromName(entry.name)) : null;
+        const stamp = date ? ` <time datetime="${date.toISOString().slice(0, 10)}">${dateLabel.format(date)}</time>` : '';
+        const title = escapeHtml(inJournal ? displayName(destinationName) : displayName(entry.name));
+        lines.push(`${prefix}<a class="EXEC" href="${urlPath(publicPath)}"><span>${title}</span>${stamp}</a></span>`);
       }
     });
 
