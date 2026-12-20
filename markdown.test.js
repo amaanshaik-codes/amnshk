@@ -24,6 +24,7 @@ function check(name, actual, expected) {
 // --- inline ----------------------------------------------------------------
 
 check('bold', inlineMarkdown('a **b** c'), 'a <strong>b</strong> c');
+check('repeated emphasis', inlineMarkdown('****pause****'), '<strong><em>pause</em></strong>');
 check('italic', inlineMarkdown('a *b* c'), 'a <em>b</em> c');
 check('strike', inlineMarkdown('~~gone~~'), '<del>gone</del>');
 check('highlight', inlineMarkdown('==lit=='), '<mark>lit</mark>');
@@ -79,11 +80,11 @@ check('list tags', listTags.tags.join(','), 'one,two');
 // --- output names ----------------------------------------------------------
 
 check('slugify', md.slugify('What\'s Bad About'), 'what-s-bad-about');
-check('journal output', md.outputName('17-11-2026.md', 'Journal Entries/17-11-2026.md'), '07768.txt');
+check('journal output', md.outputName('17-11-2026.md', 'Journal Entries/17-11-2026.md'), '07768.html');
 check('journal index', md.outputName('index.md', 'Journal Entries/index.md'), 'index.html');
-check('journal bookmark', md.resolveMarkdownLink('/Journal%20Entries/07768.html', ''), '/Journal%20Entries/07768.txt');
-check('relative journal day', md.resolveContentLink('../Journal Entries/07768', 'Trips'), '/Journal%20Entries/07768.txt');
-check('journal date link', md.resolveContentLink('Journal%20Entries/17-11-2026.md', ''), '/Journal%20Entries/07768.txt');
+check('journal bookmark', md.resolveMarkdownLink('/Journal%20Entries/07768.txt', ''), '/Journal%20Entries/07768.html');
+check('relative journal day', md.resolveContentLink('../Journal Entries/07768', 'Trips'), '/Journal%20Entries/07768.html');
+check('journal date link', md.resolveContentLink('Journal%20Entries/17-11-2026.md', ''), '/Journal%20Entries/07768.html');
 check('hidden dotfile', md.isHiddenContent('.draft.md'), true);
 check('hidden about-me', md.isHiddenContent('about-me.md'), true);
 check('visible note', md.isHiddenContent('Welcome.md'), false);

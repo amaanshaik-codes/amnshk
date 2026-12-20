@@ -1,6 +1,7 @@
 // Films and links start with a link per entry. Games add letter headings and
 // may have an italic platform after the title. Preserve the prose before them.
 const { byLetter, assignIds, letterIndex } = require('../lib/catalogue');
+const { renderIntro } = require('./intro');
 
 module.exports = ({ parseLinkLine, markdownToHtml, inlineMarkdown, anchor, escapeHtml, resolveMarkdownLink }) => {
   function catalogue(body, kind) {
@@ -46,8 +47,7 @@ module.exports = ({ parseLinkLine, markdownToHtml, inlineMarkdown, anchor, escap
       const head = group.letter ? `<h2 id="game-${group.letter}" class="letter-heading">${group.letter}</h2>` : '';
       return `${head}<ul class="catalogue">${group.items.map(renderItem).join('')}</ul>`;
     }).join('');
-    const introduction = markdownToHtml(intro.join('\n'));
-    return `${jumps}<div class="reader">${introduction}${list}</div>`;
+    return `${renderIntro(intro.join('\n'))}${jumps}<div class="reader">${list}</div>`;
   }
 
   return { catalogue, renderCatalogue };

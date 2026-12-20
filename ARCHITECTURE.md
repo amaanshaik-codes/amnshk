@@ -6,13 +6,13 @@ This document explains how the site works in plain English, for someone who isn'
 
 ## 1. What happens, step by step, from git push to a live page
 
-1. **You write content** in the `Content/` folder as Markdown files (`.md`). A section’s `README.md` contains writing instructions. Its `index.md` is a public introduction. HTML comments in notes are stripped before rendering.
+1. **You write content** in the `Content/` folder as Markdown files (`.md`). A section’s `README.md` contains writing instructions. Its `INDEX.md` is a public introduction. Builds create a blank one if missing. Existing case variants are supported. HTML comments in notes are stripped before rendering.
 
 2. **You commit and push** to GitHub (or whatever Git host you use).
 
 3. **Vercel detects the push** and starts a build. It runs `npm run build`, which executes `node build.js`. The build runs `validate.js` at the end, so a note in the wrong shape stops the deploy with a `file:line` message instead of quietly disappearing from its list.
 
-4. **`build.js` reads the public Markdown files** in `Content/` and writes the site to `public/`. Journal entries become UTF-8 text files. Other pages use HTML. The script also does the following.
+4. **`build.js` reads the public Markdown files** in `Content/` and writes the site to `public/`. All notes, including journal entries, become UTF-8 HTML pages. The script also does the following.
    - Copies static assets (badges, favicon and beetle illustration) into `public/`
    - Joins `styles/*.css` into a single stylesheet (`style.<hash>.css`)
    - Creates index pages for each folder (like a table of contents)
@@ -20,9 +20,9 @@ This document explains how the site works in plain English, for someone who isn'
 
 5. **Vercel deploys the `public/` folder** as a static website. Every file in `public/` becomes a URL on your live site.
 
-6. **When someone visits an HTML page**, their browser loads the stylesheet and uses a local serif font. The footer requests the visitor counter image from `/api/visitors`. Journal entries load as plain text with no stylesheet, navigation or visitor counter.
+6. **When someone visits a page**, their browser loads the stylesheet and uses a local serif font. Long introductions have a two-line preview. Journal entries have a compact reading layout.
 
-7. **No server-side code runs on page load** — everything is pre-built static files. The only live endpoint is `/api/visitors`, which is a tiny serverless function that increments a counter in Upstash Redis and returns an SVG.
+7. **The visitor badge** is the only live endpoint. A visible page requests it once. The server returns an SVG showing the size of a Redis set of unique visitors.
 
 ---
 
@@ -31,14 +31,14 @@ This document explains how the site works in plain English, for someone who isn'
 | Path | Purpose |
 |------|---------|
 | `Content/` | **Your source content.** All Markdown files live here. Subfolders become site sections. Start with `Content/README.md`. |
-| `Content/Journal Entries/` | Daily journal entries. Filenames are dates (e.g., `17-11-2026.md`). The day of life sets the filename (e.g., `07768.txt`). The archive stays at `/Journal%20Entries/`. |
+| `Content/Journal Entries/` | Daily journal entries. Filenames are dates (e.g., `17-11-2026.md`). The day of life sets the filename (e.g., `07768.html`). The archive stays at `/Journal%20Entries/`. |
 | `Content/Readings/` | Category index files (e.g., `People.md`, `Psychology.md`). The build groups links by their title. Letter headings are optional. |
 | `Content/books/` | Full book texts as Markdown. Each book is one large `.md` file. |
 | `Content/What's Bad About/` | An archive of short essays. The home page shows the essay count. |
 | `Content/Films.md`, `Games.md`, `music.md`, `links.md` | Catalogues of films, games, albums and websites with their notes. |
 | `Content/Welcome.md` | The introduction on the home page. The build also keeps `/welcome.html` available. |
 | `README.md` in any folder | Notes to yourself about how that folder is written. Never published. Anything whose name starts with `.` is hidden the same way. |
-| Empty Markdown notes | The URL still works. HTML pages show an empty-entry message and journal files stay empty. Listings skip notes with no body after removing frontmatter and HTML comments. Prefix private notes or folders with a dot to keep them out of the build entirely. |
+| Empty Markdown notes | The URL still works. Empty journal pages keep the path and date. Other empty pages show an empty-entry message. Listings skip notes with no body after removing frontmatter and HTML comments. Prefix private notes or folders with a dot to keep them out of the build entirely. |
 | `public/` | **Generated output.** This is what gets deployed. Do not edit files here — they are overwritten on every build. |
 | `build.js` | **The build script.** Reads `Content/`, writes `public/`. Wires the pieces below together. |
 | `lib/catalogue.js` | Shared alphabetical grouping and unique link targets for catalogue items. |
@@ -48,13 +48,16 @@ This document explains how the site works in plain English, for someone who isn'
 | `lib/visits.js` | Visitor counter logic. Uses Upstash Redis. No cookies, no stored IPs — hashes IP with a salt. |
 | `renderers/` | One small module per kind of page (`readings.js`, `music.js`, `books.js`, ...), each documenting its section's line format. |
 | `styles/` | The stylesheet, split by section (`base.css`, `readings.css`, `music.css`, `mobile.css`). |
-| `api/visitors.js` | Serverless function. Called by the footer image. Increments counter, returns SVG badge. |
+| `api/visitors.js` | Serverless function. Called by the footer image. Returns the SVG badge and records eligible visits. |
 | `assets/fonts/` | Original Lora files and SIL OFL license, retained in the repository. The build uses system fonts. |
 | `assets/badges/` | Small pixel-art badges shown in the footer. |
 | `vercel.json` | Vercel configuration: build command, output directory, security headers, cache rules. |
 | `package.json` | Run `npm run serve` for a local preview and `npm test` to check Markdown, rebuild, validate notes and check generated pages. No npm dependencies. |
-| `validate.js` | Post-build check: every `.md` has an output file; journal files match their source body and have no HTML reader; each section's notes match its line format; frontmatter is readable. |
+| `validate.js` | Post-build check: every `.md` has an output file; journal entries use the HTML reader; each section's notes match its line format; frontmatter is readable. |
 | `dev-server.js` | Local preview on http://localhost:3000 that rebuilds when `Content/` changes. |
+| `assets/intro.js`, `renderers/intro.js` | Shared preview for folder and catalogue introductions. |
+| `assets/visitors.js` | Requests the counter on first visibility. |
+| `visits.test.js` | Checks anonymous visitor grouping, traffic filters and service failures without contacting production. |
 | `markdown.test.js` | Unit tests for the Markdown engine. |
 | `publishing.test.js` | Builds a temporary vault three times to check that adding and removing notes updates the site. |
 | `site.test.js` | Renderer tests and a scan of generated pages for missing internal links, images, jump targets and heading issues. External sites are never contacted. |
@@ -76,8 +79,8 @@ This document explains how the site works in plain English, for someone who isn'
 | Section | Folder name match | Custom rendering |
 |---------|-------------------|------------------|
 | Home | `Welcome.md` | `renderers/home.js` builds the shared contents list and calculates counts using the section renderers. New public top-level items follow the known sections in alphabetical order. |
-| Journal | `journal`, `journalish`, `journal entries` | `renderers/journal.js` groups the day numbers by month. All entry links point to the plain `.txt` body, including tags, the file tree, wikilinks and the homepage preview. Use the browser’s Back button to return. The local server and Vercel redirect old five-digit HTML bookmarks to the text files. |
-| Readings | `readings` | `renderers/readings.js` counts articles per category and keeps letter groups together. Either `index.md` or `Index.md` supplies the introduction. |
+| Journal | `journal`, `journalish`, `journal entries` | `renderers/journal.js` groups the day numbers by month. The archive, tags, tree, homepage and note links point to the HTML reader. The reader preserves the written timestamp and line breaks. Older text bookmarks use an internal rewrite to avoid a loop with cached redirects. |
+| Readings | `readings` | `renderers/readings.js` counts articles per category and keeps letter groups together. `INDEX.md` supplies the introduction. |
 | Books | `books` or `book` | `renderers/books.js` displays titles and bylines in the index and reader. It preserves printed numbers and line breaks. Use `##` for chapter headings. Older books can use a divider followed by a number word or a plain numbered chapter line. The reader creates jump links when it recognizes at least two chapters. |
 | Films, Games, Links | Top-level `Films.md`, `Games.md`, `links.md` | `renderers/catalogue.js` keeps notes under their titles. Games sort by title and get letter jump links. Films and websites keep their written order. |
 | Music | Top-level `music.md` | `renderers/music.js` sorts albums and keeps artists and listening notes with the album title. |
@@ -91,11 +94,11 @@ The shared `isListed()` helper in `build.js` decides which files can appear in a
 
 The build calls `renderers/tags.js` as each page is rendered. It creates tags from the section, book authors, album artist and reading category. Tags from frontmatter and inline Obsidian hashtags join this index. The index uses a single URL for duplicate names and counts each destination once. Catalogue tags link to individual entries on their pages. The journal tag lists the newest days first.
 
-The build recreates this index from scratch. Removing the last item with a tag also removes the tag page. Nothing writes back to the Markdown files. The two published web badges are selected in the `badges` array in `build.js`. The visitor counter is a separate image.
+The build recreates this index from scratch. Removing the last item with a tag also removes the tag page. The build only creates missing `INDEX.md` files. It leaves existing notes intact. The two published web badges are selected in the `badges` array in `build.js`. The visitor counter is a separate image.
 
 ### Layout and typography
 
-The masthead links home. Home, File Tree and Tags sit at the upper right. Each inner page links to its parent folder when it has one. The desktop Contents column shows every public section, live counts and the current page’s tags. The same list appears below the introduction on small home screens and in a native Contents menu on other small screens. A folder name in File Tree opens the folder index. The plus or minus beside it expands or collapses its files.
+The masthead links home. Home, File Tree and Tags sit at the upper right. Inner headings link each ancestor in a path such as `Readings/Economics`. A journal day shows just the path, date and entry. The desktop Contents column shows every public section, live counts and the current page’s tags. The same list appears below the introduction on small home screens and in a native Contents menu on other small screens. A folder name in File Tree opens the folder index. The plus or minus beside it expands or collapses its files.
 
 The `.site-shell` sets the overall width. The narrower `.reader` column limits the length of lines. Reading lists and albums use CSS columns where there is room. Book chapters and longer alphabetical indexes have jump links that stay in view while scrolling, except on short screens or for unusually long indexes. Book shortcuts follow reading order and preserve the old fragment URLs, including for duplicated numbers in scans. When a printed contents list has a recognizable end, a disclosure labelled “Front matter and printed contents” keeps it available above the text.
 
@@ -113,18 +116,17 @@ The `.site-shell` sets the overall width. The narrower `.reader` column limits t
 
 ### In the browser
 
-The generated pages need no JavaScript. Links, chapter jumps, the journal archive and the latest entry preview work in HTML alone. The footer requests `/api/visitors` once as an image. The server returns the updated count with `Cache-Control: no-store`. Local preview uses the same SVG drawing with a count of zero and never contacts Redis.
+Links, journal entries and navigation work without JavaScript. With scripting enabled, `assets/intro.js` measures each introduction at its rendered width. The **Read more** control appears only when the text exceeds two lines. Without JavaScript the complete text is visible.
+
+On the first visible view, `assets/visitors.js` requests `/api/visitors?visit=1`. The footer displays the SVG. Journal pages omit the footer but participate in the same count. Automated browsers and the fallback badge for readers who disable scripts use the read-only `/api/visitors` URL. The local preview always shows zero and never contacts Redis.
 
 ### On the server (Vercel serverless function)
 
-- **`/api/visitors`** → `api/visitors.js`:
-  - Reads client IP from `x-forwarded-for` header.
-  - Hashes it with a salt (`IP_HASH_SALT` env var) using SHA-256.
-  - Runs an atomic Lua script in Upstash Redis:
-    - `SET visitor:<hash> 1 NX EX 400days` — only succeeds first time.
-    - If first visit, `INCR visitor:total`.
-    - Returns total.
-  - Draws a small rectangular SVG counter (`VISITORS 000123`) and returns it with `Cache-Control: no-store`.
+- Only same-origin browser image requests with the visit flag can add a visitor. Known bots, previews, prefetches, non-production deployments and requests without a valid address are excluded.
+- The function reads the Vercel address and groups rotating IPv6 addresses by /64. A private `IP_HASH_SALT` keys an HMAC-SHA256 digest. Redis receives that digest without the raw address. No cookies or local storage are used.
+- The fresh set `visitor:unique:v2` starts empty and stays in place across deploys. A single Upstash transaction adds the digest with `SADD` and reads the size with `SCARD`. Duplicate visits leave the size unchanged. The old `visitor:total` and per-address keys are unused.
+- This estimates unique networks. People sharing a public address can count as one. Changing networks can make one person count twice. Keep the salt stable to preserve deduplication.
+- Responses use `Cache-Control: no-store`. A write error triggers a read of the saved count. If the count cannot be read, the badge shows dashes.
 
 ### At build time (Node.js)
 
@@ -138,13 +140,13 @@ The generated pages need no JavaScript. Links, chapter jumps, the journal archiv
 | Want to change… | Edit this file / location |
 |-----------------|---------------------------|
 | **Site colours** | `styles/base.css` → `:root` variables (`--surface`, `--text`, `--link`, `--hover`, `--ink`, `--rule`) |
-| **Fonts** | Set `--font-serif` in `styles/base.css`. Journal entries use the browser’s plain-text font. |
+| **Fonts** | Set `--font-serif` in `styles/base.css`. Journal entries share this font. |
 | **Font weights used** | `styles/base.css` → body, headings, masthead and link rules |
 | **Column width** | `styles/base.css` → `--content-w` (site, `61.5rem`) and `--measure` (prose, `42rem`) |
 | **Gutter/padding** | `styles/base.css` → `--gutter` (default `1.5rem`); mobile override in `styles/mobile.css` |
 | **Home page content** | `Content/Welcome.md` |
 | **Site contents** | `renderers/home.js` sets the order and count labels. Public sections appear automatically. To hide one, prefix its name with `.` or add it to `isHiddenContent()` in `lib/markdown.js`. |
-| **Navigation links (header)** | `build.js` → `navigation` array for the site shortcuts and `layout()` for the parent link |
+| **Navigation links (header)** | `build.js` → `navigation` array for the site shortcuts and `pageHeading()` for the linked path |
 | **Footer badges** | `build.js` → `badges` array. Source images in `assets/badges/`. |
 | **Footer email / text** | `build.js` → footer template in `layout()` |
 | **Masthead** | `build.js` → header block in `layout()`; `.masthead` in `styles/base.css` |
@@ -156,19 +158,10 @@ The generated pages need no JavaScript. Links, chapter jumps, the journal archiv
 | **Films, Games and Links** | `renderers/catalogue.js` and the `.catalogue` rules in `styles/base.css` |
 | **Add a new special section** | See "How to add a new special section" above |
 | **Markdown parsing behaviour** | `lib/markdown.js` → `markdownToHtml()` and `inlineMarkdown()`; tests in `markdown.test.js` |
-| **Visitor counter storage** | `lib/visits.js` — Redis keys, TTL, Lua script. Env vars: `KV_REST_API_URL`, `KV_REST_API_TOKEN`, `IP_HASH_SALT`. |
+| **Visitor counter storage** | `lib/visits.js` — Redis set and address grouping. Env vars: `KV_REST_API_URL`, `KV_REST_API_TOKEN`, `IP_HASH_SALT`. |
 | **Cache headers** | `vercel.json` → `headers` array |
 | **Security headers (CSP, etc.)** | `vercel.json` → first headers entry |
 | **Build validation rules** | `validate.js` |
-
----
-
-## Things I'm unsure about
-
-- **Exact Vercel deployment flow** — I can see `vercel.json` and `.vercel/` config, but I haven't seen the actual Vercel project settings (environment variables, custom domains, etc.). The `.env.local` shows some Vercel-injected vars.
-- **Upstash Redis setup** — The code expects `KV_REST_API_URL` and `KV_REST_API_TOKEN` in the environment. These would be set in Vercel project settings, not in the repo.
-- **Whether `IP_HASH_SALT` is set in production** — `.env.local` shows it as empty string. In production it should be a secret random string.
-- **The `.andromity/` and `.agent-cache/` folders** — Not referenced anywhere in the codebase. Might be from other tools.
 
 ---
 
@@ -187,10 +180,10 @@ public/ (static site)
 Vercel deploys public/ → live URLs
        │
        ▼
-Browser loads HTML + style.<hash>.css or a journal .txt file
+Browser loads HTML + style.<hash>.css
        │
        ▼
-Footer <img src="/api/visitors"> → serverless function → Upstash Redis → SVG badge
+Visible page requests /api/visitors?visit=1 → serverless function → Upstash Redis → SVG badge
 ```
 
 One build script, one stylesheet (assembled from `styles/`), one renderer module per page kind, static files, one tiny API endpoint.

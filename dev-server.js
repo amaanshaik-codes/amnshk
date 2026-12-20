@@ -5,7 +5,7 @@
 // No dependencies - just Node's http module.
 
 const http = require('http');
-const { isJournalPath, urlPath } = require('./lib/markdown');
+const { isJournalPath } = require('./lib/markdown');
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -54,15 +54,9 @@ const server = http.createServer((req, res) => {
   let filePath = path.join(publicRoot, url);
   // Keep requests inside public/.
   if (filePath !== publicRoot && !filePath.startsWith(publicRoot + path.sep)) { res.writeHead(403); res.end('Forbidden'); return; }
-  // Preserve bookmarks from the former HTML journal reader.
-  if (isJournalPath(url) && /\/\d{5}\.html$/i.test(url)) {
-    const textPath = url.slice(1, -5) + '.txt';
-    if (fs.existsSync(path.join(publicRoot, textPath))) {
-      res.writeHead(308, { Location: urlPath(textPath) });
-      res.end();
-      return;
-    }
-  }
+  // Serve old text bookmarks directly. Browsers may still cache the old
+  // permanent redirect from HTML to text, so redirecting back could loop.
+  if (isJournalPath(url)) filePath = filePath.replace(/(\/\d{5})\.txt$/i, '$1.html');
   if (url.endsWith('/')) filePath = path.join(filePath, 'index.html');
   // A path with no extension that matches a directory serves its index.
   if (!fs.existsSync(filePath) && fs.existsSync(`${filePath}.html`)) filePath = `${filePath}.html`;

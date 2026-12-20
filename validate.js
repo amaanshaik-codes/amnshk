@@ -2,7 +2,7 @@
 // directly with `node validate.js`.
 //
 // Two jobs:
-//   1. Every public note has output. Journal entries contain only the note body.
+//   1. Every public note has output. Journal entries open in the HTML reader.
 //   2. Each special section's notes match the line format its renderer expects,
 //      and frontmatter is well formed. A typo that would silently drop an entry
 //      from a list fails here, with the file and line number.
@@ -49,12 +49,9 @@ for (const sourcePath of walk(contentRoot).filter((filePath) => filePath.toLower
   const outputPath = path.join(outputRoot, path.dirname(relativePath), outputName(path.basename(relativePath), relativePath));
   if (!fs.existsSync(outputPath)) { fail(`Missing output: ${relativePath}`); continue; }
   if (isJournalPath(relativePath) && path.basename(relativePath).toLowerCase() !== 'index.md') {
-    const note = md.parseProperties(fs.readFileSync(sourcePath, 'utf8'));
-    if (!outputPath.endsWith('.txt') || fs.readFileSync(outputPath, 'utf8') !== note.body) {
-      fail(`Journal entry must be plain text: ${relativePath}`);
-    }
-    if (fs.existsSync(outputPath.replace(/\.txt$/, '.html')) || fs.existsSync(outputPath + '.html')) {
-      fail(`Unexpected journal reader: ${relativePath}`);
+    const html = fs.readFileSync(outputPath, 'utf8');
+    if (!outputPath.endsWith('.html') || !html.includes('<article class="reader journal-entry">')) {
+      fail(`Missing journal reader: ${relativePath}`);
     }
   }
 }

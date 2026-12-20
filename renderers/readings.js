@@ -4,6 +4,7 @@
 // Each link is assigned to its initial. Old letter headings can stay in
 // the vault, and new links can be appended anywhere below the introduction.
 const { byLetter, assignIds, letterIndex } = require('../lib/catalogue');
+const { renderIntro } = require('./intro');
 
 module.exports = (ctx) => {
   const {
@@ -28,7 +29,7 @@ module.exports = (ctx) => {
 
   function renderReadingCategory(body, relativeDir, parsed = parseReadings(body)) {
     const { entries, prose } = parsed;
-    const intro = ctx.markdownToHtml(prose.join('\n'), relativeDir);
+    const intro = renderIntro(prose.join('\n'), relativeDir);
     const groups = byLetter(entries, item => item.title);
     const jumps = groups.length >= 8 ? letterIndex(groups, 'reading') : '';
     const rendered = groups.map(group => {
@@ -40,7 +41,7 @@ module.exports = (ctx) => {
       return `<div class="reading-group">${letter}<ul class="readings-list">${items}</ul></div>`;
     }).join('');
 
-    return `${jumps}${intro}<div class="readings-category" data-count="${entries.length}">${rendered}</div>`;
+    return `${intro}${jumps}<div class="readings-category" data-count="${entries.length}">${rendered}</div>`;
   }
 
   function readingCategories(sourceDir, relativeDir) {

@@ -14,16 +14,13 @@
   .page-grid { display: block; margin-block: 1.3rem; }
   .contents { position: static; max-height: none; overflow: visible; padding: 0; border-top: 1px solid var(--rule); margin-top: 1.2rem; }
   .contents h2 { margin-top: 1rem; }
-  .mobile-links { display: grid; align-items: baseline; grid-column: 1 / -1; font-size: 1rem; }
-  .mobile-links > * { grid-area: 1 / 1; }
-  .mobile-links .parent { align-self: start; padding-block: .35rem; justify-self: end; max-width: calc(100% - 6rem); text-align: right; }
-  .page-title .parent { display: none; }
+  .menu { display: block; grid-column: 1 / -1; font-size: 1rem; }
   .menu .sections { margin-top: .55rem; }
   .menu summary { width: fit-content; padding: .35rem 0; }
   .sections { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 1.4rem; font-size: 1.08rem; }
   .sections li > * { padding-block: .4rem; gap: .25rem; }
   h1, .welcome h2 { font-size: 1.68rem; }
-  .parent { font-size: 1rem; }
+  .journal-reader { padding-top: 1.5rem; }
   .welcome img { width: 26%; max-width: 110px; margin: .45rem 0 .4rem .85rem; }
   .welcome p + p { font-size: 1.04rem; }
   .latest { margin-top: 1.15rem; padding-top: 1rem; }

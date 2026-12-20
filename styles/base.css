@@ -27,9 +27,21 @@ h2 { font-size: 1.42rem; margin: 1.5rem 0 .5rem; }
 h3 { font-size: 1.23rem; margin: 1.4rem 0 .4rem; }
 p { margin: 0 0 1rem; }
 p:last-child { margin-bottom: 0; }
-.reader, main > p, .folder-intro, .music-intro { max-width: var(--measure); }
+.reader, main > p, .intro { max-width: var(--measure); }
 .reader { line-height: 1.55; }
-.folder-intro { margin-bottom: 1.5rem; }
+.intro { margin-bottom: 1.25rem; }
+#intro-text { display: flow-root; }
+#intro-text.preview {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  max-height: 2lh; overflow: clip;
+}
+#intro-text.preview p { margin: 0; }
+.intro button {
+  padding: .2rem 0; border: 0; background: none; cursor: pointer;
+  color: var(--link); font: 1.04rem/1.5 var(--font-serif);
+  text-decoration: underline; text-underline-offset: .14em;
+}
+.intro button:is(:hover, :focus-visible) { color: var(--text); background: var(--hover); }
 
 /* A short masthead and the same three shortcuts on every page. */
 header {
@@ -41,10 +53,10 @@ header {
 .masthead a { color: var(--ink); text-decoration: none; }
 .byline { margin: 0; font-style: italic; font-size: 1.08rem; }
 .indexes { display: flex; gap: .7rem; margin-left: auto; align-items: baseline; font-size: 1.06rem; white-space: nowrap; }
-.indexes a, .sections a, .parent { color: var(--link); }
+.indexes a, .sections a, .page-title a { color: var(--link); }
 .indexes > * { padding-block: .25rem; }
 [aria-current] { font-weight: bold; color: var(--ink); }
-.mobile-links { display: none; }
+.menu { display: none; }
 
 /* One left-hand directory for both the front page and inner pages. */
 .page-grid {
@@ -70,8 +82,9 @@ header {
 .sections a > :first-child { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .14em; }
 .leader, .readings-index li::before { flex: 1; border-bottom: 1px dotted var(--rule); }
 .total, .readings-count { font-size: .95rem; color: var(--text); font-weight: normal; font-variant-numeric: tabular-nums; }
-.page-title { display: flex; align-items: baseline; gap: .6rem 1rem; justify-content: space-between; margin-bottom: 1.05rem; }
-.parent { flex: none; max-width: 35%; font-size: 1.04rem; }
+.page-title { margin-bottom: 1.05rem; text-wrap: pretty; }
+.page-title a { font-weight: normal; font-size: .85em; }
+.separator { margin-inline: .24em; font-weight: normal; color: var(--rule); }
 .note-tags { display: flex; flex-wrap: wrap; gap: .25rem .7rem; margin: 1rem 0 .2rem; padding-top: .7rem; border-top: 1px solid var(--rule); font-size: 1rem; }
 .dateline, .archive-key { font-style: italic; margin: -.5rem 0 1.2rem; }
 
@@ -87,6 +100,15 @@ header {
 .latest div { display: flex; gap: 1rem; align-items: baseline; }
 .latest time { font-size: 1rem; }
 .latest p { margin-top: .25rem; font-size: 1.09rem; text-wrap: balance; }
+
+/* Each day opens as a single column with a path back to its archive. */
+.journal-reader {
+  max-width: calc(40rem + 2 * var(--gutter));
+  padding-block: clamp(1.5rem, 6vw, 4rem) 4rem;
+}
+.journal-reader .page-title { font-size: 1.6rem; margin-bottom: .4rem; }
+.journal-entry { line-height: 1.6; }
+.journal-entry > time { display: block; font-size: 1.05rem; font-style: italic; margin-bottom: 1.65rem; }
 
 /* Dated and alphabetical indexes */
 .month, .letter-heading, .album-letter, .readings-letter {

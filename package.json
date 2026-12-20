@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "build": "node build.js",
+    "test": "node markdown.test.js && node publishing.test.js && node build.js && node site.test.js && node --test visits.test.js",
     "serve": "node dev-server.js",
     "validate": "node build.js && node validate.js",
     "test:markdown": "node markdown.test.js"

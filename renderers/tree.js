@@ -1,6 +1,5 @@
 // File Tree: the classic `tree` listing of Content/, as on a Unix terminal.
-// Each note links to its page; journal entries link to their plain-text file,
-// because that is the version of the entry the tree is about.
+// Each note links to its page. Journal entries use their day number.
 
 module.exports = (ctx) => {
   const {

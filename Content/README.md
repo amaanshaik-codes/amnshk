@@ -6,11 +6,24 @@ This file is for you, not the reader - `npm run build` never publishes a
 The build reads your notes and generates the lists, labels, tags and links.
 Keep writing in Markdown. Nothing in `public/` needs manual editing.
 
+## Introductions
+
+- Write a folder's introduction in its `INDEX.md`. Run `npm run build` locally
+  or use `npm run serve` to create blank indexes in new public folders, even
+  nested ones. Commit these files with your notes. Existing text stays intact.
+- A blank index leaves the introduction out. Keep the introduction to a
+  standalone list such as Games, Music, Films or Links in that file above
+  its entries. Reading categories work the same way.
+- Readers see up to two lines and can select **Read more** for the rest.
+  Regular prose pages, journal entries and book chapters stay fully visible.
+- The homepage uses `Welcome.md` for the welcome text, byline and site
+  description. An optional `Content/INDEX.md` appears below the welcome.
+
 ## Everyday changes
 
 - **Journal** — Save `DD-MM-YYYY.md` in `Journal Entries/`. A timestamp on the
   first line is optional. The filename determines the day number, month,
-  plain-text URL and latest entry on the homepage.
+  HTML URL and latest entry on the homepage.
 - **Books** — Put one Markdown file per book in `books/`. Start with a title
   and `By Author Name` on the next line, or use frontmatter. Use `##` for
   chapter headings. Two or more chapters get jump links.

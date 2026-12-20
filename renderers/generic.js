@@ -1,6 +1,5 @@
 // Generic folder: any folder that is not one of the special sections. Lists
-// its pages and subfolders A-Z, each with a small kind label ("folder",
-// "page", "plain text").
+// its pages and subfolders A-Z, each with a small kind label.
 
 module.exports = (ctx) => {
   const {

@@ -16,6 +16,7 @@ const path = require('path');
 const { dayFromName, formatDay } = require('./lib/daycount');
 const md = require('./lib/markdown');
 const { makeRenderers } = require('./renderers');
+const { renderIntro } = require('./renderers/intro');
 const { loadStyles } = require('./lib/styles');
 
 const root = __dirname;
@@ -27,7 +28,12 @@ const builtAt = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata'
 }).format(builtAtDate);
 
-// The same shortcuts appear on every HTML page.
+const welcomeSource = fs.existsSync(path.join(contentRoot, 'Welcome.md'))
+  ? fs.readFileSync(path.join(contentRoot, 'Welcome.md'), 'utf8')
+  : '';
+const welcomeNote = md.parseProperties(welcomeSource);
+
+// Site shortcuts on the standard layout.
 const navigation = [
   { label: 'Home', href: '/' },
   { label: 'File Tree', href: '/file-tree/' },
@@ -111,30 +117,9 @@ function renderTagLinks(tags) {
   return `<p class="note-tags" aria-label="Tags">${links}</p>`;
 }
 
-function layout(title, body, currentPath = '/', tags = []) {
-  const description = 'AMNSHK, Amaan Shaik\'s personal site, journals, lists, and books.';
-  const home = currentPath === '/';
-  const navLink = ({ label, href }) => currentPath === href
-    ? `<span aria-current="page">${label}</span>`
-    : `<a href="${href}">${label}</a>`;
-  const parents = currentPath.split('/').filter(Boolean).slice(0, -1);
-  const parent = parents.length
-    ? `<a class="parent" href="/${parents.join('/')}/">← ${md.escapeHtml(md.publicLabel(decodeURIComponent(parents.at(-1))))}</a>`
-    : '';
-  const list = renderers.sectionList(sections, currentPath);
-  const topics = renderTagLinks(tags);
-  const directory = `<nav class="contents" aria-label="Sections"><h2>Contents</h2>${list}${topics}</nav>`;
-  const mobileMenu = `<div class="mobile-links"><details class="menu"><summary>Contents</summary>${list}${topics}</details>${parent}</div>`;
-  // The masthead (home) or page title owns the single top-level heading.
-  body = body.replace(/<(\/?)h1>/g, '<$1h2>');
-  const heading = home ? '' : `<div class="page-title"><h1>${md.escapeHtml(title)}</h1>${parent}</div>`;
-  const brandTag = home ? 'h1' : 'div';
-  const content = home
-    ? `<main class="page-grid" id="main-content">${body}${directory}${renderers.latestJournal(contentRoot)}</main>`
-    : `<div class="page-grid">
-      ${directory}
-      <main id="main-content">${heading}${body}</main>
-    </div>`;
+function pageDocument(title, content) {
+  const description = md.escapeAttr(welcomeNote.fields.description || title);
+  const introScript = content.includes('id="intro-text"') ? '<script src="/intro.js" defer></script>' : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -147,13 +132,54 @@ function layout(title, body, currentPath = '/', tags = []) {
   <meta property="og:type" content="website">
   <title>${md.escapeHtml(title)} \u00b7 AMNSHK</title>
   <link rel="stylesheet" href="/style.${CSS_HASH}.css">
+  <script src="/visitors.js" defer></script>
+  ${introScript}
 </head>
 <body id="top">
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  ${content}
+</body>
+</html>
+`;
+}
+
+function pageHeading(title, currentPath) {
+  const parents = currentPath.split('/').filter(Boolean).slice(0, -1);
+  const trail = parents.map((part, index) => {
+    const href = '/' + parents.slice(0, index + 1).join('/') + '/';
+    return md.anchor(href, md.escapeHtml(md.publicLabel(decodeURIComponent(part)))) +
+      '<span class="separator" aria-hidden="true">/</span>';
+  }).join('');
+  return `<h1 class="page-title">${trail}<span aria-current="page">${md.escapeHtml(title)}</span></h1>`;
+}
+
+// Keep one page heading even when the source includes Markdown headings.
+function pageBody(html) {
+  return html.replace(/<(\/?)h1>/g, '<$1h2>');
+}
+
+function layout(title, body, currentPath = '/', tags = []) {
+  const home = currentPath === '/';
+  const navLink = ({ label, href }) => currentPath === href
+    ? `<span aria-current="page">${label}</span>`
+    : `<a href="${href}">${label}</a>`;
+  const list = renderers.sectionList(sections, currentPath);
+  const topics = renderTagLinks(tags);
+  const directory = `<nav class="contents" aria-label="Sections"><h2>Contents</h2>${list}${topics}</nav>`;
+  const mobileMenu = `<details class="menu"><summary>Contents</summary>${list}${topics}</details>`;
+  body = pageBody(body);
+  const heading = home ? '' : pageHeading(title, currentPath);
+  const brandTag = home ? 'h1' : 'div';
+  const content = home
+    ? `<main class="page-grid" id="main-content">${body}${directory}${renderers.latestJournal(contentRoot)}</main>`
+    : `<div class="page-grid">
+      ${directory}
+      <main id="main-content">${heading}${body}</main>
+    </div>`;
+  return pageDocument(title, `<a class="skip-link" href="#main-content">Skip to content</a>
   <div class="site-shell${home ? ' home' : ''}">
   <header>
     <${brandTag} class="masthead"><a href="/">A<span>MN</span>S<span>HK</span></a></${brandTag}>
-    <p class="byline">Personal website of Amaan Shaik</p>
+    ${welcomeNote.fields.byline ? `<p class="byline">${md.escapeHtml(welcomeNote.fields.byline)}</p>` : ''}
     <nav class="indexes" aria-label="Site navigation">${navigation.map(navLink).join('<span aria-hidden="true">·</span>')}</nav>
     ${home ? '' : mobileMenu}
   </header>
@@ -163,14 +189,23 @@ function layout(title, body, currentPath = '/', tags = []) {
       <span>Updated ${builtAt}</span></div>
     <div class="badges">
       ${badges.map(([file, label]) => `<img src="/badges/${file}" width="108" height="24" alt="${label}">`).join('')}
-      <img class="visit-counter" src="/api/visitors" alt="Visitor count" width="108" height="24" decoding="async" fetchpriority="low">
+      <noscript><img class="visit-counter" src="/api/visitors" alt="Estimated unique visitors" width="108" height="24"></noscript>
     </div>
     ${home ? '' : '<a class="back-top" href="#top">↑ Top</a>'}
   </footer>
-  </div>
-</body>
-</html>
-`;
+  </div>`);
+}
+
+function folderIntro(sourceDir, relativeDir, entries) {
+  const indexes = entries.filter(entry => entry.name.toLowerCase() === 'index.md');
+  if (indexes.length > 1) throw new Error(`Multiple INDEX.md files in ${sourceDir}`);
+  if (!indexes.length) {
+    // Only create missing files. Never truncate a newly authored introduction.
+    fs.writeFileSync(path.join(sourceDir, 'INDEX.md'), '', { flag: 'wx' });
+    return '';
+  }
+  const source = fs.readFileSync(path.join(sourceDir, indexes[0].name), 'utf8');
+  return renderIntro(md.parseProperties(source).body, relativeDir);
 }
 
 function buildFolder(sourceDir, relativeDir = '') {
@@ -178,6 +213,7 @@ function buildFolder(sourceDir, relativeDir = '') {
   fs.mkdirSync(outputDir, { recursive: true });
 
   const entries = md.sortEntries(fs.readdirSync(sourceDir, { withFileTypes: true }));
+  const introduction = folderIntro(sourceDir, relativeDir, entries);
   for (const entry of entries) {
     const sourcePath = path.join(sourceDir, entry.name);
     const relativePath = path.join(relativeDir, entry.name);
@@ -196,11 +232,15 @@ function buildFolder(sourceDir, relativeDir = '') {
     listedNotes.set(relativePath, Boolean(note.body.trim()));
     const href = md.urlPath(path.join(relativeDir, destinationName));
     if (md.isJournalPath(relativeDir)) {
-      // Keep the source line breaks and Unicode. The archive and tags point
-      // straight to this file, so no page template or scripts run on a note.
-      const title = note.fields.title || `Day ${md.displayName(destinationName)}`;
+      const number = md.displayName(destinationName);
+      const title = note.fields.title || `Day ${number}`;
       renderers.indexNote({ relativePath, note, title, href });
-      fs.writeFileSync(destinationPath, note.body, 'utf8');
+      const article = renderers.renderJournalEntry(note.body, relativeDir, dayFromName(entry.name));
+      const content = `<main class="site-shell journal-reader" id="main-content">
+    ${pageHeading(number, href)}
+    ${pageBody(article)}
+  </main>`;
+      fs.writeFileSync(destinationPath, pageDocument(title, content));
       continue;
     }
 
@@ -233,12 +273,8 @@ function buildFolder(sourceDir, relativeDir = '') {
     fs.writeFileSync(destinationPath, layout(title, body, href, tags));
   }
 
-  if (!relativeDir) return; // The home page is built from Welcome.md below.
+  if (!relativeDir) return introduction;
   const title = path.basename(relativeDir);
-  const index = entries.find(entry => entry.isFile() && entry.name.toLowerCase() === 'index.md');
-  const folderDescription = index
-    ? `<div class="folder-intro">${md.markdownToHtml(md.parseProperties(fs.readFileSync(path.join(sourceDir, index.name), 'utf8')).body, relativeDir)}</div>`
-    : '';
   const listing = md.isJournalPath(relativeDir)
     ? renderers.renderJournalListing(sourceDir, relativeDir)
     : md.isArticlesPath(relativeDir)
@@ -251,8 +287,7 @@ function buildFolder(sourceDir, relativeDir = '') {
       ? renderers.renderBadAboutCollection(sourceDir, relativeDir)
     : renderers.renderFolderListing(sourceDir, relativeDir);
   const currentPath = `${md.urlPath(relativeDir)}/`;
-  const pageBody = `${folderDescription}${listing}`;
-  fs.writeFileSync(path.join(outputDir, 'index.html'), layout(md.publicLabel(title), pageBody, currentPath));
+  fs.writeFileSync(path.join(outputDir, 'index.html'), layout(md.publicLabel(title), introduction + listing, currentPath));
 }
 
 // --- build -----------------------------------------------------------------
@@ -273,13 +308,12 @@ if (fs.existsSync(faviconSource)) fs.copyFileSync(faviconSource, path.join(outpu
 fs.writeFileSync(path.join(outputRoot, `style.${CSS_HASH}.css`), SITE_CSS);
 // Keep the old plain name working so anything that bookmarked it does not 404.
 fs.writeFileSync(path.join(outputRoot, 'style.css'), SITE_CSS);
-buildFolder(contentRoot);
+for (const script of ['intro.js', 'visitors.js']) {
+  fs.copyFileSync(path.join(root, 'assets', script), path.join(outputRoot, script));
+}
+const rootIntro = buildFolder(contentRoot);
 
-const welcomeSource = fs.existsSync(path.join(contentRoot, 'Welcome.md'))
-  ? fs.readFileSync(path.join(contentRoot, 'Welcome.md'), 'utf8')
-  : '';
-const welcomeNote = md.parseProperties(welcomeSource);
-const homeBody = `<section class="welcome"><img src="/beetle.svg" width="150" height="166" alt=""><h2>Welcome</h2>${md.markdownToHtml(welcomeNote.body, '')}</section>`;
+const homeBody = `<section class="welcome"><img src="/beetle.svg" width="150" height="166" alt=""><h2>Welcome</h2>${md.markdownToHtml(welcomeNote.body, '')}${rootIntro}</section>`;
 fs.writeFileSync(path.join(outputRoot, 'index.html'), layout('Home', homeBody, '/', welcomeNote.tags.map(renderers.tagSlug)));
 
 const tagsDir = path.join(outputRoot, 'tags');

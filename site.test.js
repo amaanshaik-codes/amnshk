@@ -15,7 +15,15 @@ assert.match(catalogue, /A_\(game\)"/);
 assert.match(catalogue, /PC<\/em><p>A note\.<\/p><\/li>/);
 assert.match(render.renderCatalogue('[Film](https://example.org)\nAn *excellent* film.', 'films'), /<p>An <em>excellent<\/em> film\.<\/p>/);
 assert.equal(render.parseAlbums('[Title](https://example.org/A_(album)) - Artist  note').albums[0].href, 'https://example.org/A_(album)');
-assert.match(render.renderReadingCategory('Intro\n# A\n[A](https://example.org)', 'Readings'), /^<p>Intro<\/p><div class="readings-category"/);
+for (const page of [
+  render.renderReadingCategory('Intro\n# A\n[A](https://example.org)', 'Readings'),
+  render.renderMusicPage('Intro\n\n[A](https://example.org) - Artist'),
+  render.renderCatalogue('Intro\n\n[A](https://example.org)', 'links'),
+  catalogue,
+]) {
+  assert.match(page, /id="intro-text"><p>Intro/);
+  assert.match(page, /hidden aria-expanded="false" aria-controls="intro-text">Read more/);
+}
 assert.equal(md.isHiddenContent('folder/.private/note.md'), true);
 assert.match(md.inlineMarkdown('[**Label**](https://example.org/__x__)'), /__x__".*><strong>Label<\/strong>/);
 assert.match(md.inlineMarkdown('[A & B](https://example.org/?a=1&b=2)'), /a=1&amp;b=2".*>A &amp; B<\/a>/);
@@ -60,12 +68,18 @@ for (const file of pages) {
   const html = fs.readFileSync(path.join(root, file), 'utf8');
   assert.equal((html.match(/<h1\b/g) || []).length, 1, file + ' should have one page heading');
   assert.equal((html.match(/<div\b/g) || []).length, (html.match(/<\/div>/g) || []).length, file + ' has unbalanced divs');
-  assert.equal((html.match(/src="\/api\/visitors"/g) || []).length, 1);
-  assert.deepEqual(Array.from(html.matchAll(/src="\/badges\/([^"]+)"/g), m => m[1]), ['y2k-compliant.png', 'no-ai-human-content.png']);
-  if (file === 'index.html') assert.match(html, />Personal website of Amaan Shaik<\/p>/);
+  const journal = md.isJournalPath(file) && path.basename(file) !== 'index.html';
+  assert.equal((html.match(/src="\/visitors.js"/g) || []).length, 1);
+  assert.equal((html.match(/src="\/api\/visitors"/g) || []).length, journal ? 0 : 1);
+  assert.deepEqual(Array.from(html.matchAll(/src="\/badges\/([^"]+)"/g), m => m[1]), journal ? [] : ['y2k-compliant.png', 'no-ai-human-content.png']);
+  assert.equal(html.includes('id="intro-text"'), html.includes('src="/intro.js"'));
+  assert.doesNotMatch(html, /class="parent"|class="back-link"|← /);
   const sections = [...html.matchAll(/<ul class="sections">.*?<\/ul>/gs)].map(match => match[0]);
-  assert.equal(sections.length, file === 'index.html' ? 1 : 2, file + ' should have section navigation');
-  if (file !== 'index.html') {
+  assert.equal(sections.length, journal ? 0 : file === 'index.html' ? 1 : 2, file + ' section navigation');
+  if (journal) {
+    assert.match(html, /<article class="reader journal-entry">/);
+    assert.doesNotMatch(html, /<nav|<header|<footer|class="note-tags"/);
+  } else if (file !== 'index.html') {
     assert.equal(sections[0], sections[1], file + ' has different sections on mobile and desktop');
     assert.match(html, /<details class="menu"><summary>Contents<\/summary>/);
   }

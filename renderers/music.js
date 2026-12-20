@@ -13,6 +13,7 @@
 // grouping letter, so the heading in the file is only a visual aid.
 
 const { byLetter, assignIds, letterIndex } = require('../lib/catalogue');
+const { renderIntro } = require('./intro');
 
 module.exports = (ctx) => {
   const { escapeHtml, anchor, inlineMarkdown } = ctx;
@@ -23,7 +24,10 @@ module.exports = (ctx) => {
     const albums = [];
     for (const raw of lines) {
       const line = raw.trim();
-      if (!line) continue;
+      if (!line) {
+        if (!albums.length) intro.push('');
+        continue;
+      }
       // `---` lines carry the author's own grouping; the catalogue draws one divider
       // between letter groups regardless, so they are dropped here.
       if (/^-{3,}$/.test(line)) continue;
@@ -57,9 +61,7 @@ module.exports = (ctx) => {
   function renderMusicPage(sourceText, parsed = parseAlbums(sourceText)) {
     const { intro, albums } = parsed;
 
-    const introHtml = intro.length
-      ? `<div class="music-intro">${intro.map((para) => `<p>${inlineMarkdown(para, '')}</p>`).join('')}</div>`
-      : '';
+    const introHtml = renderIntro(intro.join('\n'));
     if (!albums.length) return `<section class="music-page">${introHtml}<p>No albums yet.</p></section>`;
 
     const letterGroups = byLetter(albums, album => album.name);
@@ -74,7 +76,7 @@ module.exports = (ctx) => {
     };
 
     const jumps = letterGroups.length >= 6 ? letterIndex(letterGroups, 'album') : '';
-    return `<section class="music-page">${jumps}${introHtml}<div class="album-index">${letterGroups.map(renderGroup).join('')}</div></section>`;
+    return `<section class="music-page">${introHtml}${jumps}<div class="album-index">${letterGroups.map(renderGroup).join('')}</div></section>`;
   }
 
   return { renderMusicPage, parseAlbums };
