@@ -119,10 +119,7 @@ function renderTagLinks(tags) {
 
 function pageDocument(title, content) {
   const description = md.escapeAttr(welcomeNote.fields.description || title);
-  const scripts = ['visitors'];
-  if (content.includes('id="intro-text"')) scripts.push('intro');
-  if (content.includes('id="filter-list"')) scripts.push('filter');
-  if (content.includes('id="jump-links"')) scripts.push('jumps');
+  const introScript = content.includes('id="intro-text"') ? '<script src="/intro.js" defer></script>' : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -135,7 +132,8 @@ function pageDocument(title, content) {
   <meta property="og:type" content="website">
   <title>${md.escapeHtml(title)} \u00b7 AMNSHK</title>
   <link rel="stylesheet" href="/style.${CSS_HASH}.css">
-  ${scripts.map(name => `<script src="/${name}.js" defer></script>`).join('\n  ')}
+  <script src="/visitors.js" defer></script>
+  ${introScript}
 </head>
 <body id="top">
   ${content}
@@ -310,27 +308,17 @@ if (fs.existsSync(faviconSource)) fs.copyFileSync(faviconSource, path.join(outpu
 fs.writeFileSync(path.join(outputRoot, `style.${CSS_HASH}.css`), SITE_CSS);
 // Keep the old plain name working so anything that bookmarked it does not 404.
 fs.writeFileSync(path.join(outputRoot, 'style.css'), SITE_CSS);
-for (const asset of ['intro.js', 'visitors.js', 'filter.js', 'jumps.js', 'icons.svg']) {
-  fs.copyFileSync(path.join(root, 'assets', asset), path.join(outputRoot, asset));
+for (const script of ['intro.js', 'visitors.js']) {
+  fs.copyFileSync(path.join(root, 'assets', script), path.join(outputRoot, script));
 }
 const rootIntro = buildFolder(contentRoot);
 
 const homeBody = `<section class="welcome"><img src="/beetle.svg" width="150" height="166" alt=""><h2>Welcome</h2>${md.markdownToHtml(welcomeNote.body, '')}${rootIntro}</section>`;
 fs.writeFileSync(path.join(outputRoot, 'index.html'), layout('Home', homeBody, '/', welcomeNote.tags.map(renderers.tagSlug)));
 
-function filterable(label, list, hint = '') {
-  return `<div class="filter" role="search" hidden>
-    <label for="query">${label}</label>
-    <input type="search" id="query" autocomplete="off" aria-controls="filter-list" placeholder="${hint}">
-    <button type="button" hidden>Clear</button>
-    <span role="status"></span>
-  </div><div id="filter-list">${list}</div>`;
-}
-
 const tagsDir = path.join(outputRoot, 'tags');
 fs.mkdirSync(tagsDir, { recursive: true });
-const tagList = renderers.renderTagIndex();
-fs.writeFileSync(path.join(tagsDir, 'index.html'), layout('Tags', renderers.tagNames().length ? filterable('Filter tags', tagList) : tagList, '/tags/'));
+fs.writeFileSync(path.join(tagsDir, 'index.html'), layout('Tags', renderers.renderTagIndex(), '/tags/'));
 for (const tag of renderers.tagNames()) {
   const tagPath = path.join('tags', tag);
   const tagDir = path.join(outputRoot, tagPath);
@@ -341,10 +329,8 @@ for (const tag of renderers.tagNames()) {
 const fileTreeDir = path.join(outputRoot, 'file-tree');
 fs.mkdirSync(fileTreeDir, { recursive: true });
 const rootTree = renderers.renderTree(contentRoot);
-const rootListing = rootTree.length
-  ? filterable('Filter files', `<div class="tree">${rootTree.join('')}</div>`, 'Name, day or date')
-  : '<p>No entries yet.</p>';
-fs.writeFileSync(path.join(fileTreeDir, 'index.html'), layout('File Tree', `${rootListing}<p class="tree-total">${renderers.countDirectories(contentRoot)} directories, ${renderers.countFiles(contentRoot)} files</p>`, '/file-tree/'));
+const rootListing = rootTree.length ? `<div class="tree">${rootTree.join('')}</div>` : '<p>No entries yet.</p>';
+fs.writeFileSync(path.join(fileTreeDir, 'index.html'), layout('File Tree', `${rootListing}<p>${renderers.countDirectories(contentRoot)} directories, ${renderers.countFiles(contentRoot)} files</p>`, '/file-tree/'));
 fs.writeFileSync(path.join(outputRoot, '404.html'), layout('Page not found', '<p><a href="/">Return home</a> or <a href="/file-tree/">browse the File Tree</a>.</p>', ''));
 
 console.log(`Built ${outputRoot}`);

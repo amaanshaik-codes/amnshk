@@ -11,8 +11,6 @@
 // title and the first line that starts with "By " for the author, which is the
 // shape most of the book texts already use.
 
-const { jumpIndex } = require('../lib/catalogue');
-
 module.exports = (ctx) => {
   const {
     fs, path, escapeHtml, parseProperties, publicLabel,
@@ -126,7 +124,7 @@ module.exports = (ctx) => {
     }
     parts.push(prose(lines.length));
     const html = parts.join('\n');
-    const jumps = chapters.length > 1 ? jumpIndex('chapters', chapters) : '';
+    const jumps = chapters.length > 1 ? `<nav class="chapters" aria-label="Chapters"><span>Chapters</span>${chapters.join(' ')}<a class="to-top" href="#top">↑ Top</a></nav>` : '';
     return { title, author, body: `${byline}${jumps}<article class="reader book-viewer">${html}</article>` };
   }
 
@@ -145,7 +143,7 @@ module.exports = (ctx) => {
       const { title, author } = bookMeta(sourceText, publicLabel(displayName(entry.name)));
       return { title, author, href: urlPath(linkPath) };
     }).sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }))
-      .map(({ title, author, href }) => `<li><a href="${href}"><span>${escapeHtml(title)}</span>${author ? ` <span class="item-note">${escapeHtml(author)}</span>` : ''}</a></li>`).join('');
+      .map(({ title, author, href }) => `<li><a href="${href}">${escapeHtml(title)}</a>${author ? ` <span class="item-note">${escapeHtml(author)}</span>` : ''}</li>`).join('');
     return `<ul class="archive-list">${items}</ul>`;
   }
 

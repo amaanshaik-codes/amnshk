@@ -68,10 +68,8 @@ module.exports = ctx => {
 
   function renderTagIndex() {
     if (!index.size) return '<p>No tags yet.</p>';
-    const links = tagNames().map(tag => {
-      const count = index.get(tag).size;
-      return `<li><a href="${ctx.urlPath('tags/' + tag)}/"><span>#${escapeHtml(tag)}</span><span class="leader"></span><span class="total">${count}<span class="sr-only"> ${count === 1 ? 'item' : 'items'}</span></span></a></li>`;
-    });
+    const links = tagNames().map(tag =>
+      `<li><a href="${ctx.urlPath('tags/' + tag)}/">#${escapeHtml(tag)}</a> <span class="item-note">(${index.get(tag).size})</span></li>`);
     return `<ul class="tag-list">${links.join('')}</ul>`;
   }
 
@@ -80,9 +78,9 @@ module.exports = ctx => {
       (b.date || '').localeCompare(a.date || '') || a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }));
     const items = entries.map(({ href, title, date, detail }) => {
       const label = date || detail;
-      return `<li><a href="${href}"><span>${escapeHtml(title)}</span>${label ? ` <span class="item-note">${escapeHtml(label)}</span>` : ''}</a></li>`;
+      return `<li><a href="${href}">${escapeHtml(title)}</a>${label ? ` <span class="item-note">${escapeHtml(label)}</span>` : ''}</li>`;
     }).join('');
-    return `<ul class="plain-list tagged">${items}</ul>`;
+    return `<ul class="plain-list">${items}</ul>`;
   }
 
   return { tagSlug, indexNote, tagNames, renderTagIndex, renderTaggedNotes, inlineTags };

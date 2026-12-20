@@ -3,7 +3,6 @@
 module.exports = ctx => {
   const { fs, path, displayName, publicLabel, escapeHtml, urlPath, outputName } = ctx;
   const order = ['journal', 'readings', 'books', "what's bad about", 'films', 'games', 'music', 'links'];
-  const icons = new Map(order.map(key => [key, key === "what's bad about" ? 'essays' : key]));
   const units = new Map([['films', 'film'], ['games', 'game'], ['links', 'site']]);
   const amount = (n, unit, plural = unit + 's') => ({ n, label: n + ' ' + (n === 1 ? unit : plural) });
 
@@ -28,14 +27,13 @@ module.exports = ctx => {
           if (unit) detail = amount(renderers.catalogue(ctx.parseProperties(source).body, key).count, unit);
         }
         const rank = order.indexOf(key);
-        const icon = icons.get(key) || (entry.isDirectory() ? 'folder' : 'page');
-        return { rank: rank < 0 ? order.length : rank, href, detail, label: publicLabel(displayName(name)), icon };
+        return { rank: rank < 0 ? order.length : rank, href, detail, label: publicLabel(displayName(name)) };
       }).sort((a,b) => a.rank - b.rank);
     return entries;
   }
 
   function sectionList(sections, currentPath) {
-    const links = sections.map(({ href, detail, label, icon }) => {
+    const links = sections.map(({ href, detail, label }) => {
       const current = currentPath === href;
       const ancestor = href.endsWith('/') && currentPath.startsWith(href);
       const count = detail ? `<span class="leader"></span><span class="total" title="${detail.label}"><span aria-hidden="true">${detail.n}</span><span class="sr-only">${detail.label}</span></span>` : '';
@@ -43,7 +41,7 @@ module.exports = ctx => {
       const link = current
         ? `<span aria-current="page">${content}</span>`
         : `<a href="${href}"${ancestor ? ' aria-current="location"' : ''}>${content}</a>`;
-      return `<li data-icon="${icon}">${link}</li>`;
+      return '<li>' + link + '</li>';
     }).join('');
     return '<ul class="sections">' + links + '</ul>';
   }

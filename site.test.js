@@ -61,7 +61,6 @@ assert.deepEqual(render.inlineTags('A #new/tag #work-day #123 \u0060#code\u0060 
 assert.equal(require('./lib/daycount').dayFromName('31-02-2027.md'), null);
 
 const root = path.join(__dirname, 'public');
-assert.ok(fs.existsSync(path.join(root, 'icons.svg')), 'Missing section icons');
 const pages = fs.readdirSync(root, { recursive: true }).filter(file => file.endsWith('.html'));
 assert.ok(pages.includes('index.html'));
 let checked = 0;
@@ -74,14 +73,6 @@ for (const file of pages) {
   assert.equal((html.match(/src="\/api\/visitors"/g) || []).length, journal ? 0 : 1);
   assert.deepEqual(Array.from(html.matchAll(/src="\/badges\/([^"]+)"/g), m => m[1]), journal ? [] : ['y2k-compliant.png', 'no-ai-human-content.png']);
   assert.equal(html.includes('id="intro-text"'), html.includes('src="/intro.js"'));
-  assert.equal(html.includes('id="jump-links"'), html.includes('src="/jumps.js"'));
-  assert.equal(html.includes('id="filter-list"'), html.includes('src="/filter.js"'));
-  for (const [, summary] of html.matchAll(/<summary>(.*?)<\/summary>/gs)) {
-    assert.doesNotMatch(summary, /<(?:a|button|input)\b/, file + ' nests controls inside a disclosure');
-  }
-  for (const [, id] of html.matchAll(/aria-controls="([^"]+)"/g)) {
-    assert.ok(html.includes(`id="${id}"`), file + ' missing controlled region ' + id);
-  }
   assert.doesNotMatch(html, /class="parent"|class="back-link"|← /);
   const sections = [...html.matchAll(/<ul class="sections">.*?<\/ul>/gs)].map(match => match[0]);
   assert.equal(sections.length, journal ? 0 : file === 'index.html' ? 1 : 2, file + ' section navigation');

@@ -17,7 +17,7 @@ module.exports = (ctx) => {
   function renderBadAboutCollection(sourceDir, relativeDir) {
     const entries = badAboutEntries(sourceDir, relativeDir);
     if (!entries.length) return '<p>No entries yet.</p>';
-    const rows = entries.map((entry) => `<li><a href="${entry.href}"><span>${escapeHtml(entry.label)}</span></a></li>`).join('');
+    const rows = entries.map((entry) => `<li><a href="${entry.href}">${escapeHtml(entry.label)}</a></li>`).join('');
     return `<ul class="archive-list">${rows}</ul>`;
   }
 

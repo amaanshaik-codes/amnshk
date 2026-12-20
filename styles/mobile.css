@@ -8,37 +8,32 @@
   header { display: grid; grid-template-columns: 1fr auto; gap: .1rem .5rem; padding-bottom: .6rem; }
   .masthead { font-size: 1.95rem; }
   .indexes { grid-area: 1 / 2; font-size: 1rem; gap: .5rem; }
-  .indexes > * { padding: .52rem 0; }
-  .indexes::before, .indexes::after { display: none; }
+  .indexes > * { padding-block: .4rem; }
   .byline { grid-column: 1 / -1; font-size: 1rem; }
   .site-shell:not(.home) .byline, .site-shell:not(.home) .contents, .page-grid::before { display: none; }
   .page-grid { display: block; margin-block: 1.3rem; }
-  .contents { position: static; max-height: none; overflow: visible; padding: 0; border-top: 1px solid var(--rule); margin: 1.2rem 0 0; }
+  .contents { position: static; max-height: none; overflow: visible; padding: 0; border-top: 1px solid var(--rule); margin-top: 1.2rem; }
   .contents h2 { margin-top: 1rem; }
   .menu { display: block; grid-column: 1 / -1; font-size: 1rem; }
   .menu .sections { margin-top: .55rem; }
-  .menu summary { width: fit-content; padding: .55rem 0; }
+  .menu summary { width: fit-content; padding: .35rem 0; }
   .sections { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 1.4rem; font-size: 1.08rem; }
-  .sections li > * { padding-block: .6rem; gap: .25rem; }
+  .sections li > * { padding-block: .4rem; gap: .25rem; }
   h1, .welcome h2 { font-size: 1.68rem; }
   .journal-reader { padding-top: 1.5rem; }
-  .welcome > img { width: 26%; max-width: 110px; margin: .45rem 0 .4rem .85rem; }
+  .welcome img { width: 26%; max-width: 110px; margin: .45rem 0 .4rem .85rem; }
   .welcome p + p { font-size: 1.04rem; }
   .latest { margin-top: 1.15rem; padding-top: 1rem; }
-  .journal-list { grid-template-columns: repeat(auto-fill, minmax(min(8rem,100%),1fr)); gap: .1rem 1.1rem; }
-  .journal-list a { gap: .4rem; }
-  .tree { font-size: .935rem; }
-  .tree-line a, .tree summary { padding-block: .65rem; }
-  .tree-line > span { letter-spacing: -.1em; }
-  .readings-list a, .catalogue li > a, .album-name { display: inline-block; padding-block: .45rem; min-height: 2.75rem; }
-  .reading-group, .album-group { padding-bottom: .8rem; }
-  .intro button { min-height: 2.75rem; }
-  .filter { gap: .25rem .5rem; }
-  .filter input { flex: 1; min-width: 6rem; min-height: 2.75rem; }
-  .filter [role="status"]:not(:empty) { flex-basis: 100%; }
-  footer { display: grid; grid-template-columns: 1fr auto; gap: .65rem; padding-top: .45rem; }
-  .contact { gap: 0; }
-  .badges { margin-left: 0; grid-column: 1 / -1; grid-row: 2; }
+  .letters, .chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(1.75rem, 1fr)); gap: .15rem 0; }
+  .letters span { grid-column: span 2; }
+  .chapters span { grid-column: span 3; }
+  .letters a, .chapters a { padding-block: .3rem; }
+  .to-top { grid-column: -3 / -1; }
+  .journal-list { grid-template-columns: repeat(auto-fill, minmax(7.3rem,1fr)); }
+  .journal-list a { gap: .45rem; padding-block: .45rem; }
+  .tree { font-size: .89rem; line-height: 2.15; }
+  footer { gap: .85rem; }
+  .badges { margin-left: 0; order: 1; }
   .badges img { width: 96px; }
   .back-top { margin-left: auto; }
 }
@@ -47,7 +42,7 @@
   .sections { column-gap: 1rem; }
   .sections li > * { font-size: 1rem; }
   .badges { width: 100%; }
-  .tag-list, .readings-index { column-gap: 1rem; }
+  main:has(.letters, .chapters) :is([id], a, summary) { scroll-margin-top: 10rem; }
 }
 @media (max-width: 23rem) {
   .masthead { font-size: 1.65rem; }

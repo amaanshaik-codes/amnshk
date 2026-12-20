@@ -64,7 +64,7 @@ module.exports = (ctx) => {
     const categories = readingCategories(sourceDir, relativeDir);
     if (!categories.length) return '<p>No categories yet.</p>';
     const items = categories
-      .map(({ href, title, count }) => `<li><a href="${href}"><span>${escapeHtml(title)}</span><span class="leader"></span><span class="total">${count}<span class="sr-only"> ${count === 1 ? 'article' : 'articles'}</span></span></a></li>`)
+      .map((category) => `<li><a href="${category.href}">${escapeHtml(category.title)}</a><span class="readings-count">${category.count}</span></li>`)
       .join('');
     return `<ul class="readings-index">${items}</ul>`;
   }
