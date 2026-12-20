@@ -1,12 +1,14 @@
 // Measure at the reader's actual width and font size. Without this script
 // the full Markdown stays visible and there is no inactive control.
 const text = document.getElementById('intro-text');
+const body = text.firstElementChild;
 const toggle = text.nextElementSibling;
 let expanded = false;
 
 function updateIntro() {
-  text.classList.add('preview');
-  const overflows = text.scrollHeight > text.clientHeight + 1;
+  // Measure the unclipped content so the result is independent of click state.
+  const previewHeight = 2 * parseFloat(getComputedStyle(text).lineHeight);
+  const overflows = body.getBoundingClientRect().height > previewHeight + 0.5;
   text.classList.toggle('preview', overflows && !expanded);
   toggle.hidden = !overflows;
   toggle.setAttribute('aria-expanded', String(expanded));
@@ -30,4 +32,4 @@ text.addEventListener('focusin', event => {
 });
 
 updateIntro();
-new ResizeObserver(updateIntro).observe(text);
+new ResizeObserver(updateIntro).observe(body);

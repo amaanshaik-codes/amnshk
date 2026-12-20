@@ -21,7 +21,7 @@ for (const page of [
   render.renderCatalogue('Intro\n\n[A](https://example.org)', 'links'),
   catalogue,
 ]) {
-  assert.match(page, /id="intro-text"><p>Intro/);
+  assert.match(page, /id="intro-text"><div class="intro-body"><p>Intro/);
   assert.match(page, /hidden aria-expanded="false" aria-controls="intro-text">Read more/);
 }
 assert.equal(md.isHiddenContent('folder/.private/note.md'), true);

@@ -30,12 +30,10 @@ p:last-child { margin-bottom: 0; }
 .reader, main > p, .intro { max-width: var(--measure); }
 .reader { line-height: 1.55; }
 .intro { margin-bottom: 1.25rem; }
-#intro-text { display: flow-root; }
+#intro-text, .intro-body { display: flow-root; }
 #intro-text.preview {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   max-height: 2lh; overflow: clip;
 }
-#intro-text.preview p { margin: 0; }
 .intro button {
   padding: .2rem 0; border: 0; background: none; cursor: pointer;
   color: var(--link); font: 1.04rem/1.5 var(--font-serif);
