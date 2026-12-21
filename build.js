@@ -170,7 +170,7 @@ function layout(title, body, currentPath = '/', tags = []) {
   const heading = home ? '' : pageHeading(title, currentPath);
   const brandTag = home ? 'h1' : 'div';
   const content = home
-    ? `<main class="page-grid" id="main-content">${body}${directory}${renderers.latestJournal(contentRoot)}</main>`
+    ? `<main class="page-grid" id="main-content">${body}${directory}${mobileMenu}${renderers.latestJournal(contentRoot)}</main>`
     : `<div class="page-grid">
       ${directory}
       <main id="main-content">${heading}${body}</main>

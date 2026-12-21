@@ -61,11 +61,15 @@ assert.deepEqual(render.inlineTags('A #new/tag #work-day #123 \u0060#code\u0060 
 assert.equal(require('./lib/daycount').dayFromName('31-02-2027.md'), null);
 
 const root = path.join(__dirname, 'public');
+const policy = require('./vercel.json').headers.find(rule => rule.source === '/(.*)')
+  .headers.find(header => header.key === 'Content-Security-Policy').value;
+assert.doesNotMatch(policy, /'unsafe-inline'/i);
 const pages = fs.readdirSync(root, { recursive: true }).filter(file => file.endsWith('.html'));
 assert.ok(pages.includes('index.html'));
 let checked = 0;
 for (const file of pages) {
   const html = fs.readFileSync(path.join(root, file), 'utf8');
+  assert.doesNotMatch(html, /<style\b|<script\b(?![^>]*\ssrc=)|<[a-z][^>]*\s(?:style|on\w+)\s*=/i, file + ' uses inline CSS or JavaScript');
   assert.equal((html.match(/<h1\b/g) || []).length, 1, file + ' should have one page heading');
   assert.equal((html.match(/<div\b/g) || []).length, (html.match(/<\/div>/g) || []).length, file + ' has unbalanced divs');
   const journal = md.isJournalPath(file) && path.basename(file) !== 'index.html';
@@ -75,11 +79,11 @@ for (const file of pages) {
   assert.equal(html.includes('id="intro-text"'), html.includes('src="/intro.js"'));
   assert.doesNotMatch(html, /class="parent"|class="back-link"|← /);
   const sections = [...html.matchAll(/<ul class="sections">.*?<\/ul>/gs)].map(match => match[0]);
-  assert.equal(sections.length, journal ? 0 : file === 'index.html' ? 1 : 2, file + ' section navigation');
+  assert.equal(sections.length, journal ? 0 : 2, file + ' section navigation');
   if (journal) {
     assert.match(html, /<article class="reader journal-entry">/);
     assert.doesNotMatch(html, /<nav|<header|<footer|class="note-tags"/);
-  } else if (file !== 'index.html') {
+  } else {
     assert.equal(sections[0], sections[1], file + ' has different sections on mobile and desktop');
     assert.match(html, /<details class="menu"><summary>Contents<\/summary>/);
   }
