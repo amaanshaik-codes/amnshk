@@ -10,3 +10,4 @@ node_modules/
 .vercel/output/
 .vercel/.env.*.local
 .env*
+JournalEntryTemplate.md
