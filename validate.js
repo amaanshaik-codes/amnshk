@@ -172,15 +172,12 @@ function checkAll() {
   for (const sourcePath of walk(contentRoot).filter((filePath) => filePath.toLowerCase().endsWith('.md'))) {
     const relativePath = path.relative(contentRoot, sourcePath);
     if (md.isHiddenContent(relativePath)) continue;
-    if (md.isReadingsPath(relativePath) && path.basename(relativePath).toLowerCase() !== 'index.md') {
-      checkReadings(relativePath);
-    } else if (md.isMusicFile(path.basename(relativePath), relativePath)) {
-      checkMusic(relativePath);
-    } else if (md.isBooksPath(relativePath) && path.basename(relativePath).toLowerCase() !== 'index.md') {
-      checkBooks(relativePath);
-    } else if (md.isJournalPath(relativePath) && path.basename(relativePath).toLowerCase() !== 'index.md') {
-      checkJournal(relativePath);
-    } else {
+    const kind = md.noteKind(relativePath);
+    if (kind === 'readings') checkReadings(relativePath);
+    else if (kind === 'music') checkMusic(relativePath);
+    else if (kind === 'books') checkBooks(relativePath);
+    else if (kind === 'journal') checkJournal(relativePath);
+    else {
       checkFrontmatter(relativePath, md.parseProperties(fs.readFileSync(sourcePath, 'utf8')));
     }
   }

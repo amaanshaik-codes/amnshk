@@ -46,9 +46,12 @@ module.exports = (ctx) => {
 
   function readingCategories(sourceDir, relativeDir) {
     const entries = sortEntries(fs.readdirSync(sourceDir, { withFileTypes: true }))
-      .filter((entry) => !entry.isDirectory() && entry.name.toLowerCase().endsWith('.md') && ctx.isListed(sourceDir, entry));
+      .filter(entry => ctx.isListed(sourceDir, entry));
     return entries.map((entry) => {
       const relativePath = path.join(relativeDir, entry.name);
+      if (entry.isDirectory()) {
+        return { title: publicLabel(entry.name), href: urlPath(relativePath) + '/', count: null };
+      }
       const sourceText = fs.readFileSync(path.join(sourceDir, entry.name), 'utf8');
       const note = ctx.parseProperties(sourceText);
       const readingCount = parseReadings(note.body).entries.length;
@@ -64,7 +67,10 @@ module.exports = (ctx) => {
     const categories = readingCategories(sourceDir, relativeDir);
     if (!categories.length) return '<p>No categories yet.</p>';
     const items = categories
-      .map((category) => `<li><a href="${category.href}">${escapeHtml(category.title)}</a><span class="readings-count">${category.count}</span></li>`)
+      .map(({ href, title, count }) => {
+        const label = count === null ? 'folder' : count;
+        return `<li><a href="${href}">${escapeHtml(title)}</a><span class="readings-count">${label}</span></li>`;
+      })
       .join('');
     return `<ul class="readings-index">${items}</ul>`;
   }

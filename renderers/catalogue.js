@@ -35,19 +35,19 @@ module.exports = ({ parseLinkLine, markdownToHtml, inlineMarkdown, anchor, escap
     return { intro, groups, items, count: items.length };
   }
 
-  function renderCatalogue(body, kind, parsed = catalogue(body, kind)) {
+  function renderCatalogue(body, kind, parsed = catalogue(body, kind), relativeDir = '') {
     const { intro, groups } = parsed;
     const jumps = letterIndex(groups, 'game');
     const renderItem = item => {
-      const title = anchor(resolveMarkdownLink(item.href, ''), escapeHtml(item.title.trim()));
-      const platform = item.platform ? ` <em class="item-note">${inlineMarkdown(item.platform)}</em>` : '';
-      return `<li id="${item.id}">${title}${platform}${markdownToHtml(item.notes.join('\n').trim())}</li>`;
+      const title = anchor(resolveMarkdownLink(item.href, relativeDir), escapeHtml(item.title.trim()));
+      const platform = item.platform ? ` <em class="item-note">${inlineMarkdown(item.platform, relativeDir)}</em>` : '';
+      return `<li id="${item.id}">${title}${platform}${markdownToHtml(item.notes.join('\n').trim(), relativeDir)}</li>`;
     };
     const list = groups.filter(g => g.items.length).map(group => {
       const head = group.letter ? `<h2 id="game-${group.letter}" class="letter-heading">${group.letter}</h2>` : '';
       return `${head}<ul class="catalogue">${group.items.map(renderItem).join('')}</ul>`;
     }).join('');
-    return `${renderIntro(intro.join('\n'))}${jumps}<div class="reader">${list}</div>`;
+    return `${renderIntro(intro.join('\n'), relativeDir)}${jumps}<div class="reader">${list}</div>`;
   }
 
   return { catalogue, renderCatalogue };

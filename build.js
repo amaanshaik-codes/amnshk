@@ -165,25 +165,21 @@ function layout(title, body, currentPath = '/', tags = []) {
   const list = renderers.sectionList(sections, currentPath);
   const topics = renderTagLinks(tags);
   const directory = `<nav class="contents" aria-label="Sections"><h2>Contents</h2>${list}${topics}</nav>`;
-  const mobileMenu = `<details class="menu"><summary>Contents</summary>${list}${topics}</details>`;
   body = pageBody(body);
   const heading = home ? '' : pageHeading(title, currentPath);
   const brandTag = home ? 'h1' : 'div';
-  const content = home
-    ? `<main class="page-grid" id="main-content">${body}${directory}${mobileMenu}${renderers.latestJournal(contentRoot)}</main>`
-    : `<div class="page-grid">
-      ${directory}
-      <main id="main-content">${heading}${body}</main>
-    </div>`;
+  const latest = home ? renderers.latestJournal(contentRoot) : '';
   return pageDocument(title, `<a class="skip-link" href="#main-content">Skip to content</a>
   <div class="site-shell${home ? ' home' : ''}">
   <header>
     <${brandTag} class="masthead"><a href="/">A<span>MN</span>S<span>HK</span></a></${brandTag}>
     ${welcomeNote.fields.byline ? `<p class="byline">${md.escapeHtml(welcomeNote.fields.byline)}</p>` : ''}
     <nav class="indexes" aria-label="Site navigation">${navigation.map(navLink).join('<span aria-hidden="true">·</span>')}</nav>
-    ${home ? '' : mobileMenu}
   </header>
-  ${content}
+  <div class="page-grid">
+    ${directory}
+    <main id="main-content">${heading}${body}${latest}</main>
+  </div>
   <footer>
     <div class="contact"><a href="mailto:amaanshaik@tutamail.com">amaanshaik@tutamail.com</a>
       <span>Updated ${builtAt}</span></div>
@@ -231,7 +227,8 @@ function buildFolder(sourceDir, relativeDir = '') {
     const note = md.parseProperties(sourceText);
     listedNotes.set(relativePath, Boolean(note.body.trim()));
     const href = md.urlPath(path.join(relativeDir, destinationName));
-    if (md.isJournalPath(relativeDir)) {
+    const kind = md.noteKind(relativePath);
+    if (kind === 'journal') {
       const number = md.displayName(destinationName);
       const title = note.fields.title || `Day ${number}`;
       renderers.indexNote({ relativePath, note, title, href });
@@ -246,24 +243,23 @@ function buildFolder(sourceDir, relativeDir = '') {
 
     const fallback = md.publicLabel(md.displayName(entry.name));
     let title = md.markdownTitle(note.body, fallback, note.fields);
-    const kind = md.displayName(relativePath).toLowerCase();
     let body, author, items;
     if (!note.body.trim()) {
       body = '<p class="archive-key">This entry is empty. <a href="/">Return home</a></p>';
-    } else if (md.isMusicFile(entry.name, relativePath)) {
-      const parsed = renderers.parseAlbums(sourceText);
+    } else if (kind === 'music') {
+      const parsed = renderers.parseAlbums(sourceText, relativeDir);
       items = parsed.albums;
-      body = renderers.renderMusicPage(sourceText, parsed);
-    } else if (md.isReadingsPath(relativeDir)) {
+      body = renderers.renderMusicPage(sourceText, parsed, relativeDir);
+    } else if (kind === 'readings') {
       const parsed = renderers.parseReadings(note.body);
       items = parsed.entries;
       body = renderers.renderReadingCategory(note.body, relativeDir, parsed);
-    } else if (md.isBooksPath(relativeDir)) {
+    } else if (kind === 'books') {
       ({ title, body, author } = renderers.renderBook(sourceText, fallback, relativeDir));
     } else if (['films', 'games', 'links'].includes(kind)) {
       const parsed = renderers.catalogue(note.body, kind);
       items = parsed.items;
-      body = renderers.renderCatalogue(note.body, kind, parsed);
+      body = renderers.renderCatalogue(note.body, kind, parsed, relativeDir);
     } else {
       const content = md.isArticlesPath(relativeDir) ? renderers.sortArticleLinks(note.body) : note.body;
       const prose = content.replace(/^\s*#\s+([^\n]+)(?:\n|$)/, (line, text) => text.trim() === title ? '' : line);
@@ -301,6 +297,7 @@ for (const [badge] of badges) {
   fs.copyFileSync(path.join(badgesSourceDir, badge), path.join(badgesOutputDir, badge));
 }
 fs.copyFileSync(path.join(root, 'assets', 'beetle.svg'), path.join(outputRoot, 'beetle.svg'));
+fs.cpSync(path.join(root, 'assets', 'fonts'), path.join(outputRoot, 'fonts'), { recursive: true });
 const faviconSource = path.join(root, 'assets', 'favicon.svg');
 if (fs.existsSync(faviconSource)) fs.copyFileSync(faviconSource, path.join(outputRoot, 'favicon.svg'));
 // The stylesheet is one file for the whole site instead of 23KB of inline CSS on

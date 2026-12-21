@@ -18,7 +18,7 @@ const { renderIntro } = require('./intro');
 module.exports = (ctx) => {
   const { escapeHtml, anchor, inlineMarkdown } = ctx;
 
-  function parseAlbums(sourceText) {
+  function parseAlbums(sourceText, relativeDir = '') {
     const lines = ctx.parseProperties(sourceText).body.split(/\r?\n/);
     const intro = [];
     const albums = [];
@@ -38,7 +38,7 @@ module.exports = (ctx) => {
       const entry = ctx.parseLinkLine(line);
       if (entry) {
         const name = entry.title.trim();
-        const href = ctx.resolveMarkdownLink(entry.href, '');
+        const href = ctx.resolveMarkdownLink(entry.href, relativeDir);
         let artist = '';
         let note = '';
         const tail = entry.note.replace(/^-\s*/, '');
@@ -58,10 +58,10 @@ module.exports = (ctx) => {
     return { intro, albums };
   }
 
-  function renderMusicPage(sourceText, parsed = parseAlbums(sourceText)) {
-    const { intro, albums } = parsed;
+  function renderMusicPage(sourceText, parsed, relativeDir = '') {
+    const { intro, albums } = parsed || parseAlbums(sourceText, relativeDir);
 
-    const introHtml = renderIntro(intro.join('\n'));
+    const introHtml = renderIntro(intro.join('\n'), relativeDir);
     if (!albums.length) return `<section class="music-page">${introHtml}<p>No albums yet.</p></section>`;
 
     const letterGroups = byLetter(albums, album => album.name);
@@ -69,7 +69,7 @@ module.exports = (ctx) => {
     const renderGroup = (group) => {
       const items = group.items.map((album) => {
         const artist = album.artist ? `<span class="album-artist">${escapeHtml(album.artist)}</span>` : '';
-        const note = album.note ? `<span class="album-note">${inlineMarkdown(album.note)}</span>` : '';
+        const note = album.note ? `<span class="album-note">${inlineMarkdown(album.note, relativeDir)}</span>` : '';
         return `<li id="${album.id}">${anchor(album.href, escapeHtml(album.name), ' class="album-name"')}${artist}${note}</li>`;
       }).join('');
       return `<div class="album-group"><h2 class="album-letter" id="album-${group.letter}">${escapeHtml(group.letter)}</h2><ul class="album-list">${items}</ul></div>`;

@@ -1,3 +1,16 @@
+@font-face {
+  font-family: Lora;
+  src: url('/fonts/lora_normal.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Lora;
+  src: url('/fonts/lora_italic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
 :root {
   color-scheme: light;
   --surface: #fbfaf3;
@@ -6,13 +19,13 @@
   --link: #0000bb;
   --hover: #ffed93;
   --rule: #938b7a;
-  --font-serif: 'Times New Roman', Times, serif;
+  --font-serif: Lora, Georgia, 'Times New Roman', serif;
   --content-w: 61.5rem;
   --measure: 42rem;
   --gutter: clamp(1rem, 3vw, 2rem);
 }
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; background: var(--surface); color: var(--text); font: 1.1875rem/1.48 var(--font-serif); }
+body { margin: 0; background: var(--surface); color: var(--text); font: 1.0625rem/1.6 var(--font-serif); }
 .site-shell { max-width: calc(var(--content-w) + 2 * var(--gutter)); margin: auto; padding: 1.35rem var(--gutter); overflow-wrap: anywhere; }
 a, summary { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .14em; }
 a:visited { color: #593978; }
@@ -46,7 +59,7 @@ header {
   display: flex; align-items: baseline; gap: 1.15rem;
   border-bottom: 4px double var(--ink); padding-bottom: .8rem;
 }
-.masthead { margin: 0; font: bold 2.35rem/1 var(--font-serif); }
+.masthead { margin: 0; font: bold 2.35rem/1 'Times New Roman', Times, serif; }
 .masthead span { font-size: .78em; }
 .masthead a { color: var(--ink); text-decoration: none; }
 .byline { margin: 0; font-style: italic; font-size: 1.08rem; }
@@ -54,7 +67,6 @@ header {
 .indexes a, .sections a, .page-title a { color: var(--link); }
 .indexes > * { padding-block: .25rem; }
 [aria-current] { font-weight: bold; color: var(--ink); }
-.menu { display: none; }
 
 /* One left-hand directory for both the front page and inner pages. */
 .page-grid {
@@ -66,7 +78,6 @@ header {
   border-right: 1px solid var(--rule);
 }
 
-.home .page-grid { grid-template-rows: auto auto; }
 .contents {
   grid-area: 1 / 1 / -1 / 2; align-self: start; position: sticky; top: 1rem; max-height: calc(100dvh - 2rem);
   overflow: auto; padding: .15rem 1.6rem .25rem .2rem;
@@ -87,7 +98,6 @@ header {
 .dateline, .archive-key { font-style: italic; margin: -.5rem 0 1.2rem; }
 
 /* Home */
-.welcome, .latest { grid-column: 2; }
 .welcome { display: flow-root; }
 .welcome img { width: 8.6rem; height: auto; float: right; margin: .4rem 0 .8rem 1.8rem; }
 .welcome h2 { font-size: 1.95rem; margin: 0 0 .8rem; }

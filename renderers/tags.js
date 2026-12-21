@@ -14,7 +14,7 @@ function inlineTags(body) {
 }
 
 module.exports = ctx => {
-  const { path, slugify, escapeHtml, isJournalPath, isBooksPath, isBadAboutPath, isReadingsPath } = ctx;
+  const { path, slugify, escapeHtml, noteKind } = ctx;
   const index = new Map();
   const tagSlug = value => slugify(value.normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1'));
 
@@ -26,22 +26,20 @@ module.exports = ctx => {
   function indexNote({ relativePath, note, href, title, author, items }) {
     if (!note.body.trim()) return [];
     const [folder] = relativePath.split(path.sep);
-    const kind = ctx.displayName(relativePath).toLowerCase();
-    const section = isJournalPath(folder) ? 'journal'
-      : isBooksPath(folder) ? 'books'
-      : isBadAboutPath(folder) ? 'essays'
+    const kind = noteKind(relativePath);
+    const section = kind !== 'notes' ? kind
       : folder !== relativePath ? tagSlug(folder)
-      : kind === 'welcome' ? '' : ['music', 'games', 'films', 'links'].includes(kind) ? kind : 'notes';
+      : folder.toLowerCase() === 'welcome.md' ? '' : 'notes';
     const topics = new Set([...note.tags, ...inlineTags(note.body)].map(tagSlug));
     for (const name of (author || '').split(/,\s+|\s+(?:and|&)\s+/i)) {
       if (name.trim()) topics.add(tagSlug(name));
     }
-    const category = isReadingsPath(folder) ? tagSlug(title) : '';
+    const category = kind === 'readings' ? tagSlug(title) : '';
     if (category) topics.add(category);
     topics.delete(section);
 
     let date = note.fields.date || '';
-    if (isJournalPath(folder)) {
+    if (kind === 'journal') {
       const day = dayFromName(path.basename(relativePath));
       if (day !== null) date = dayToDate(day).toISOString().slice(0, 10);
     }

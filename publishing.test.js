@@ -108,7 +108,29 @@ try {
   assert.doesNotMatch(page('file-tree/index.html'), />INDEX<\/a>/i);
   assert.ok(!fs.existsSync(path.join(tmp, 'public/tags/one-artist')));
   assert.match(page('index.html'), />1 album</);
-  console.log('Three isolated builds passed, including additions, grouping, tags and removal.');
+  // Reorganising the vault must preserve the formats of nested collections.
+  const move = (from, to) => fs.renameSync(path.join(tmp, 'Content', from), path.join(tmp, 'Content', to));
+  move('books', 'Readings/books');
+  write('Readings/books/essay.md', 'A Book\nBy A. Writer\n\n# A\n[1] A footnote, not a reading link.');
+  write('Readings/Trips/Day.md', '# A\nA paragraph, not a list.');
+  write("My Writings/What's Bad About/Traffic.md", 'An essay.');
+  for (const file of ['music.md', 'Games.md', 'Films.md']) move(file, 'My Writings/' + file);
+  build();
+  assert.match(page('Readings/index.html'), /href="\/Readings\/books\/"/);
+  assert.match(page('Readings/books/essay.html'), /book-viewer.*A footnote/s);
+  assert.match(page('Readings/Trips/day.html'), /A paragraph, not a list/);
+  assert.match(page('My Writings/music.html'), /class="album-list"/);
+  assert.match(page('My Writings/games.html'), /id="game-A"/);
+  assert.match(page('My Writings/films.html'), /class="catalogue"/);
+  assert.match(page("My Writings/What's Bad About/index.html"), /class="archive-list"/);
+  assert.match(page('tags/essays/index.html'), /traffic\.html/);
+  move('Readings', 'My Readings');
+  build();
+  assert.match(page('My Readings/index.html'), /href="\/My%20Readings\/books\/"/);
+  assert.match(page('My Readings/science.html'), /class="readings-category"/);
+  assert.match(page('tags/books/index.html'), /My%20Readings\/books\/essay\.html/);
+  assert.match(page('tags/new-artist/index.html'), /My%20Writings\/music\.html#item-new"/);
+  console.log('Five isolated builds passed, including moves, renames, grouping, tags and removal.');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

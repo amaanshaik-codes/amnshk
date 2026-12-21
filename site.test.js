@@ -79,13 +79,13 @@ for (const file of pages) {
   assert.equal(html.includes('id="intro-text"'), html.includes('src="/intro.js"'));
   assert.doesNotMatch(html, /class="parent"|class="back-link"|← /);
   const sections = [...html.matchAll(/<ul class="sections">.*?<\/ul>/gs)].map(match => match[0]);
-  assert.equal(sections.length, journal ? 0 : 2, file + ' section navigation');
+  assert.equal(sections.length, journal ? 0 : 1, file + ' section navigation');
   if (journal) {
     assert.match(html, /<article class="reader journal-entry">/);
     assert.doesNotMatch(html, /<nav|<header|<footer|class="note-tags"/);
   } else {
-    assert.equal(sections[0], sections[1], file + ' has different sections on mobile and desktop');
-    assert.match(html, /<details class="menu"><summary>Contents<\/summary>/);
+    assert.match(html, /<nav class="contents"[^>]*><h2>Contents<\/h2>.*?<\/nav>\s*<main id="main-content">/s);
+    assert.doesNotMatch(html, /<details class="menu">/);
   }
   const ids = Array.from(html.matchAll(/\sid="([^"]+)"/g), match => match[1]);
   assert.equal(new Set(ids).size, ids.length, file + ' has ambiguous fragment targets');
