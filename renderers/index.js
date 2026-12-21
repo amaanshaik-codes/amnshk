@@ -30,16 +30,35 @@ const tree = require('./tree');
 // Every factory receives the shared context (fs, path, markdown helpers,
 // contentRoot, outputRoot) and returns that section's functions.
 function makeRenderers(ctx) {
+  // Count exactly the direct children a reader can see in the folder.
+  function folderCount(dir) {
+    return ctx.fs.readdirSync(dir, { withFileTypes: true }).filter(entry => ctx.isListed(dir, entry)).length;
+  }
+  const musicPages = music(ctx);
+  const catalogues = catalogue(ctx);
+  function catalogueCount(kind, source) {
+    if (kind === 'music') return musicPages.parseAlbums(source).albums.length;
+    if (['films', 'games', 'links'].includes(kind)) {
+      return catalogues.catalogue(ctx.parseProperties(source).body, kind).count;
+    }
+    return null;
+  }
+  function listingLink(href, title, count) {
+    if (count == null) return ctx.anchor(href, ctx.escapeHtml(title));
+    const total = `<span class="leader"></span><span class="total">${count}</span>`;
+    return ctx.anchor(href, `<span>${ctx.escapeHtml(title)}</span>${total}`, ' class="folder-entry-link"');
+  }
+  const listings = { ...ctx, folderCount, catalogueCount, listingLink };
   return {
     ...journal(ctx),
-    ...catalogue(ctx),
-    ...readings(ctx),
-    ...books(ctx),
-    ...music(ctx),
-    ...articles(ctx),
-    ...badAbout(ctx),
-    ...generic(ctx),
-    ...home(ctx),
+    ...catalogues,
+    ...readings(listings),
+    ...books(listings),
+    ...musicPages,
+    ...articles(listings),
+    ...badAbout(listings),
+    ...generic(listings),
+    ...home(listings),
     ...tree(ctx),
   };
 }

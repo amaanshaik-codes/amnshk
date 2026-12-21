@@ -101,9 +101,6 @@ function findContentFile(target) {
   return matches[0] || null;
 }
 
-// Read the directory once so headers, counts and links agree on every page.
-const sections = renderers.siteSections(contentRoot, renderers);
-
 function renderBadge([file, label, href]) {
   const image = `<img src="/badges/${file}" width="108" height="24" alt="${label}">`;
   return href ? `<a href="${href}" title="File Tree" aria-label="File Tree — ${label}">${image}</a>` : image;
@@ -137,12 +134,13 @@ function pageDocument(title, content) {
 
 function pageHeading(title, currentPath) {
   const parents = currentPath.split('/').filter(Boolean).slice(0, -1);
-  const trail = parents.map((part, index) => {
+  const trail = [md.anchor('/', 'Home')];
+  parents.forEach((part, index) => {
     const href = '/' + parents.slice(0, index + 1).join('/') + '/';
-    return md.anchor(href, md.escapeHtml(md.publicLabel(decodeURIComponent(part)))) +
-      '<span class="separator" aria-hidden="true">/</span>';
-  }).join('');
-  return `<h1 class="page-title">${trail}<span aria-current="page">${md.escapeHtml(title)}</span></h1>`;
+    trail.push(md.anchor(href, md.escapeHtml(md.publicLabel(decodeURIComponent(part)))));
+  });
+  trail.push(`<span aria-current="page">${md.escapeHtml(title)}</span>`);
+  return `<h1 class="page-title">${trail.join('<span class="separator" aria-hidden="true">/</span>')}</h1>`;
 }
 
 // Keep one page heading even when the source includes Markdown headings.
@@ -150,25 +148,25 @@ function pageBody(html) {
   return html.replace(/<(\/?)h1>/g, '<$1h2>');
 }
 
-function layout(title, body, currentPath = '/') {
-  const home = currentPath === '/';
-  const list = renderers.sectionList(sections, currentPath);
-  const directory = `<nav class="contents" aria-label="Sections"><h2>Contents</h2>${list}</nav>`;
-  body = pageBody(body);
-  const heading = home ? '' : pageHeading(title, currentPath);
-  const brandTag = home ? 'h1' : 'div';
-  const latest = home ? renderers.latestJournal(contentRoot) : '';
-  return pageDocument(title, `<a class="skip-link" href="#main-content">Skip to content</a>
-  <div class="site-shell${home ? ' home' : ''}">
-  <header>
-    <${brandTag} class="masthead"><a href="/" aria-label="AMNSHK home">A<span>MN</span>S<span>HK</span></a></${brandTag}>
+function homeLayout(body) {
+  const sections = renderers.siteSections(contentRoot, renderers);
+  return `<header>
+    <h1 class="masthead"><a href="/" aria-label="AMNSHK home">A<span>MN</span>S<span>HK</span></a></h1>
     ${welcomeNote.fields.byline ? `<p class="byline">${md.escapeHtml(welcomeNote.fields.byline)}</p>` : ''}
-    ${home ? '' : '<a class="home-link" href="/">Home</a>'}
   </header>
   <div class="page-grid">
-    ${directory}
-    <main id="main-content">${heading}${body}${latest}</main>
-  </div>
+    <nav class="contents" aria-label="Sections"><h2>Contents</h2>${renderers.sectionList(sections)}</nav>
+    <main id="main-content">${body}${renderers.latestJournal(contentRoot)}</main>
+  </div>`;
+}
+
+function layout(title, body, currentPath = '/') {
+  const home = currentPath === '/';
+  const content = home ? homeLayout(pageBody(body))
+    : `<main id="main-content">${pageHeading(title, currentPath)}${pageBody(body)}</main>`;
+  return pageDocument(title, `${home ? '<a class="skip-link" href="#main-content">Skip to content</a>' : ''}
+  <div class="site-shell ${home ? 'home' : 'inner'}">
+  ${content}
   <footer>
     <div class="contact"><a href="mailto:amaanshaik@tutamail.com">amaanshaik@tutamail.com</a>
       <span>Updated ${builtAt}</span></div>

@@ -9,11 +9,12 @@
   header { flex-wrap: wrap; align-items: center; gap: .15rem .6rem; padding-bottom: .6rem; }
   .masthead { font-size: 1.85rem; }
   .byline { flex-basis: 100%; order: 1; font-size: .9rem; line-height: 1.5; }
-  .home-link { padding-block: .125rem; font-size: .9rem; line-height: 1.4; }
   .page-grid::before { display: none; }
   .page-grid { display: block; margin-block: 0 1.5rem; }
-  .page-grid .page-title, .intro { margin-bottom: 1.25rem; }
-  .page-grid .reader { line-height: inherit; }
+  .inner .page-title { margin-bottom: 1.1rem; }
+  .page-title, .journal-reader .page-title { font-size: 1.35rem; }
+  .page-title a, .separator { font-size: 1rem; }
+  .inner .reader { line-height: inherit; }
 
   /* One directory, above the text on phones and beside it on desktop. */
   .contents {
@@ -26,7 +27,7 @@
   .total { font-size: .85rem; }
   h1, .welcome h2 { font-size: 1.5rem; }
 
-  .calendars { gap: 1.6rem; }
+  .calendars { gap: 1.25rem; }
 
   /* Keep both welcome paragraphs full width, even on the smallest phones. */
   .home { line-height: 1.5; }
@@ -77,6 +78,7 @@
 }
 @media (max-width: 23rem) {
   .masthead { font-size: 1.6rem; }
+  .separator { margin-inline: .25em; }
   .tree ul > li { padding-left: 1rem; }
   .tree ul > li::before { width: .55rem; }
   .entry-nav { font-size: .92rem; }

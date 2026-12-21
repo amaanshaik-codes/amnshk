@@ -50,7 +50,10 @@ module.exports = (ctx) => {
     return entries.map((entry) => {
       const relativePath = path.join(relativeDir, entry.name);
       if (entry.isDirectory()) {
-        return { title: publicLabel(entry.name), href: urlPath(relativePath) + '/', count: null };
+        return {
+          title: publicLabel(entry.name), href: urlPath(relativePath) + '/',
+          isFolder: true, count: ctx.folderCount(path.join(sourceDir, entry.name)),
+        };
       }
       const sourceText = fs.readFileSync(path.join(sourceDir, entry.name), 'utf8');
       const note = ctx.parseProperties(sourceText);
@@ -67,10 +70,8 @@ module.exports = (ctx) => {
     const categories = readingCategories(sourceDir, relativeDir);
     if (!categories.length) return '<p>No categories yet.</p>';
     const items = categories
-      .map(({ href, title, count }) => {
-        const label = count === null ? 'folder' : count;
-        return `<li><a href="${href}">${escapeHtml(title)}</a><span class="readings-count">${label}</span></li>`;
-      })
+      .map(({ href, title, count }) =>
+        `<li><a href="${href}">${escapeHtml(title)}</a><span class="readings-count">${count}</span></li>`)
       .join('');
     return `<ul class="readings-index">${items}</ul>`;
   }

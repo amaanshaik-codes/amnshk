@@ -13,15 +13,14 @@
 }
 :root {
   color-scheme: light;
-  --surface: #faf9f4;
-  --text: #211e1b;
-  --ink: #19283a;
-  --link: #193e99;
-  --hover: #ffed93;
-  --rule: #b0afa4;
-  --fine: #dcdcd3;
-  --accent: #ad3928;
-  --muted: #5b605e;
+  --surface: #fafafa;
+  --ink: #000;
+  --text: #161616;
+  --link: var(--ink);
+  --rule: #aaa;
+  --fine: #ddd;
+  --muted: #595959;
+  --dots: radial-gradient(circle, #bdbdbd .65px, transparent .85px) 0 0 / 3px 3px;
   --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-serif: Lora, Georgia, 'Times New Roman', serif;
@@ -34,9 +33,8 @@ html { scrollbar-gutter: stable; }
 body { margin: 0; background: var(--surface); color: var(--text); font: 1.0625rem/1.6 var(--font-serif); }
 .site-shell { max-width: calc(var(--content-w) + 2 * var(--gutter)); margin: auto; padding: 1.35rem var(--gutter); overflow-wrap: anywhere; }
 a, summary { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .14em; }
-a:visited { color: #593978; }
 summary { cursor: pointer; }
-a:hover, summary:hover, :focus-visible { color: #101010; background-color: var(--hover); }
+a:hover, summary:hover, :focus-visible { color: var(--ink); background: var(--dots); }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .sr-only, .skip-link:not(:focus) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
 .skip-link:focus { position: absolute; z-index: 4; left: 1rem; top: 1rem; padding: .25rem; }
@@ -58,9 +56,9 @@ p:last-child { margin-bottom: 0; }
   color: var(--link); font: 1.04rem/1.5 var(--font-serif);
   text-decoration: underline; text-underline-offset: .14em;
 }
-.intro button:is(:hover, :focus-visible) { color: var(--text); background: var(--hover); }
+.intro button:is(:hover, :focus-visible) { color: var(--text); background: var(--dots); }
 
-/* The masthead and the directory keep the same geometry on every index. */
+/* The masthead and Contents belong to the homepage. */
 header {
   display: flex; align-items: center; gap: 1rem;
   border-bottom: 4px double var(--ink); padding-bottom: 1rem;
@@ -68,14 +66,18 @@ header {
 .masthead { margin: 0; font: bold 2.4rem/1 'Times New Roman', Times, serif; letter-spacing: -.035em; }
 .masthead span { font-size: .78em; }
 .masthead a { display: block; color: var(--ink); text-decoration: none; }
-.masthead a::after { content: ''; display: inline-block; width: .23em; height: .23em; margin-left: .12em; background: var(--accent); }
+.masthead a::after { content: ''; display: inline-block; width: .23em; height: .23em; margin-left: .12em; background: var(--ink); }
 .byline { margin: 0; font-size: .98rem; font-style: italic; }
-.home-link { margin-left: auto; font: 500 .95rem/1.5 var(--sans); padding-block: .35rem; }
-.home-link::before { content: '← '; }
 .sections a, .page-title a { color: var(--link); }
 [aria-current] { font-weight: bold; color: var(--ink); }
 
-/* One left-hand directory for both the front page and inner pages. */
+/* Inner pages start at the path and follow a single reading column. */
+.inner { max-width: calc(var(--measure) + 2 * var(--gutter)); }
+.inner main { margin-bottom: 2rem; }
+.inner footer { gap: .8rem 1rem; }
+.inner .contact { flex-direction: column; gap: .15rem; }
+.inner .back-top { margin-left: auto; }
+
 .page-grid {
   display: grid; grid-template-columns: clamp(12.5rem, 22vw, 14rem) minmax(0,1fr); grid-template-rows: auto;
   column-gap: clamp(1.5rem, 3vw, 2.4rem); margin-block: 1.8rem;
@@ -93,7 +95,6 @@ header {
   margin: 0 0 .6rem; font: 650 .8rem/1.5 var(--sans);
   text-transform: uppercase; letter-spacing: .12em;
 }
-.sections [aria-current] { color: var(--accent); }
 .sections { list-style: none; padding: 0; margin: 0; font: 1rem/1.5 var(--sans); }
 .sections li > * {
   display: flex; gap: .45rem; align-items: baseline;
@@ -102,9 +103,9 @@ header {
 .sections a > :first-child { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .14em; }
 .leader, .readings-index li::before { flex: 1; border-bottom: 1px dotted var(--rule); }
 .total, .readings-count { font: .85rem/1.5 var(--mono); color: var(--muted); }
-.page-title { margin-bottom: 1.05rem; text-wrap: pretty; }
-.page-title a { font: 500 .65em/1.4 var(--sans); }
-.separator { margin-inline: .24em; font-weight: normal; color: var(--rule); }
+.page-title { font-size: 1.65rem; line-height: 1.35; margin-bottom: 1.4rem; text-wrap: pretty; }
+.page-title a { font: 500 1.05rem/1.5 var(--sans); }
+.separator { margin-inline: .4em; font: 400 1.05rem/1 var(--sans); color: var(--muted); }
 .dateline, .archive-key { font-style: italic; margin: -.5rem 0 1.2rem; }
 
 /* Home */
@@ -144,13 +145,12 @@ header {
 .plain-list li { padding: .12rem 0 .45rem; break-inside: avoid; }
 .item-note { font-size: 1rem; }
 .folder-list { list-style: none; padding: 0; }
-.folder-list li { padding: 0; border-top: 1px solid var(--fine); }
+.folder-list li > a { padding-block: .55rem; }
+.folder-list li > a:not(.folder-entry-link) { display: block; }
 .folder-entry-link {
-  display: flex; align-items: baseline; gap: 1rem; justify-content: space-between;
-  padding-block: .9rem; text-decoration: none;
+  display: flex; align-items: baseline; gap: .5rem; text-decoration: none;
 }
-.folder-entry-title { text-decoration: underline; text-underline-offset: .15em; }
-.folder-entry-kind { font: .85rem/1.5 var(--sans); color: var(--muted); }
+.folder-entry-link > :first-child { text-decoration: underline; text-underline-offset: .15em; }
 .archive-list, .catalogue { padding: 0; list-style: none; }
 .archive-list li, .catalogue li { border-top: 1px solid var(--fine); padding-block: 1.1rem; }
 .archive-list li:last-child, .catalogue li:last-child { padding-bottom: 0; }
@@ -184,7 +184,7 @@ main:has(.letters, .chapters) :is([id], a, summary) { scroll-margin-top: 7rem; }
 @media (max-height: 30rem) {
   .letters, .chapters { position: static; }
 }
-li:target { background-color: #fff1b9; }
+li:target { background: var(--dots); }
 .book-viewer p.short { margin: 0; line-height: 1.55; }
 .book-viewer .short + .prose { margin-top: 1rem; }
 .book-viewer p.prose + p.prose { text-indent: 1.5em; }
@@ -200,11 +200,11 @@ li:target { background-color: #fff1b9; }
 .tree summary, .tree .EXEC { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
 .tree summary { text-decoration: none; }
 .tree summary::-webkit-details-marker { display: none; }
-.tree summary::after { content: '+'; font: 1.15rem/1 var(--mono); padding-right: .25rem; }
+.tree summary::after { content: '+'; margin-left: auto; font: 1.15rem/1 var(--mono); padding-right: .25rem; }
 .tree details[open] > summary::after { content: '−'; }
 .tree .DIR, .tree .EXEC { min-width: 0; padding-block: .48rem; }
 .tree .DIR { display: inline-block; color: var(--ink); font-weight: 650; }
-.tree .EXEC { text-decoration: none; color: var(--link); }
+.tree .EXEC { text-decoration: underline dotted var(--rule); color: var(--link); }
 .tree .EXEC:hover { text-decoration: underline; }
 .tree ul:has(> li > a time) {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); column-gap: 2rem;
@@ -231,7 +231,8 @@ footer {
   align-items: center; gap: .45rem; margin-left: auto;
 }
 .badges a { display: block; }
-.badges a:hover { outline: 2px solid var(--accent); outline-offset: 2px; }
+.badges a:hover { outline: 2px solid var(--ink); outline-offset: 2px; }
+.badges img, .welcome > img:first-child { filter: grayscale(1); }
 .badges img { display: block; width: 100%; height: auto; }
 
 .back-top { font-size: 1rem; }
@@ -244,9 +245,9 @@ p.align-justify, p.align-center, p.align-right { margin-left: auto; margin-right
 /* Rendered markdown */
 code { font-family: var(--mono); font-size: .92em; }
 pre { width: 100%; max-width: var(--content-w); margin: 1rem auto; padding: .75rem 1rem; overflow-x: auto; text-align: left;
-  border: 1px solid var(--text); background: #efeade; }
+  border: 1px solid var(--text); background: #eee; }
 pre code { font-size: .88em; line-height: 1.5; }
-mark { background: #ffe97a; color: inherit; }
+mark { background: var(--dots); color: inherit; }
 del { text-decoration: line-through; }
 hr { border: 0; border-top: 1px dotted var(--text); width: 100%; max-width: var(--content-w); margin: 1.2rem auto; display: block; }
 blockquote { width: 100%; max-width: var(--content-w); box-sizing: border-box; margin: 1rem auto; padding: .2rem 0 .2rem 1rem;
@@ -282,14 +283,14 @@ th { border-bottom: 1px solid var(--text); font-weight: bold; }
 /* Keep each month's seven columns intact, even when the months stack. */
 .calendars {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  align-items: start; gap: 2rem; margin-top: 1.5rem;
+  align-items: start; gap: 1.35rem 1.75rem; margin-top: 1rem;
 }
-.calendar { table-layout: fixed; width: 100%; margin: 0; font: .95rem/1.4 var(--sans); font-variant-numeric: tabular-nums; }
-.calendar caption { text-align: left; color: var(--ink); font: 600 1.15rem/1.5 var(--font-serif); padding-bottom: .55rem; border-bottom: 1px solid var(--ink); }
-.calendar caption span { float: right; color: var(--muted); font: .82rem/1.75rem var(--sans); }
+.calendar { table-layout: fixed; width: 100%; margin: 0; font: .9rem/1.35 var(--sans); font-variant-numeric: tabular-nums; }
+.calendar caption { text-align: left; color: var(--ink); font: 600 1.05rem/1.5 var(--font-serif); padding-bottom: .35rem; border-bottom: 1px solid var(--ink); }
+.calendar caption span { float: right; color: var(--muted); font: .8rem/1.6rem var(--sans); }
 .calendar th, .calendar td { text-align: center; vertical-align: middle; padding: 0; border: 0; }
-.calendar th { padding-block: .6rem .4rem; font-size: .8rem; color: var(--ink); }
-.calendar td { height: 2.55rem; color: var(--muted); border-top: 1px solid var(--fine); }
-.calendar a { display: grid; place-items: center; min-height: 2.4rem; color: var(--accent); font-weight: 700; }
-.calendar time { line-height: 2rem; min-width: 2rem; background: var(--accent); color: white; }
-.calendar a:is(:hover, :focus-visible) time { background: var(--ink); }
+.calendar th { padding-block: .4rem .25rem; font-size: .8rem; color: var(--ink); }
+.calendar td { height: 2.1rem; color: var(--muted); border-top: 1px solid var(--fine); }
+.calendar a { display: grid; place-items: center; min-height: 2rem; font-weight: 700; }
+.calendar time { min-width: 1.8rem; line-height: 1.75rem; color: var(--ink); background: var(--dots); }
+.calendar a:is(:hover, :focus-visible) time { outline: 1px dotted var(--muted); }

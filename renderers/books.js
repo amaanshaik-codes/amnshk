@@ -135,7 +135,10 @@ module.exports = (ctx) => {
     const items = entries.map((entry) => {
       const relativePath = path.join(relativeDir, entry.name);
       if (entry.isDirectory()) {
-        return { title: publicLabel(folderDisplayName(entry.name)), href: urlPath(relativePath) + '/' };
+        return {
+          title: publicLabel(folderDisplayName(entry.name)), href: urlPath(relativePath) + '/',
+          count: ctx.folderCount(path.join(sourceDir, entry.name)),
+        };
       }
       const destinationName = outputName(entry.name, relativePath);
       const linkPath = path.join(relativeDir, destinationName);
@@ -143,7 +146,7 @@ module.exports = (ctx) => {
       const { title, author } = bookMeta(sourceText, publicLabel(displayName(entry.name)));
       return { title, author, href: urlPath(linkPath) };
     }).sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }))
-      .map(({ title, author, href }) => `<li><a href="${href}">${escapeHtml(title)}</a>${author ? ` <span class="item-note">${escapeHtml(author)}</span>` : ''}</li>`).join('');
+      .map(({ title, author, href, count }) => `<li>${ctx.listingLink(href, title, count)}${author ? ` <span class="item-note">${escapeHtml(author)}</span>` : ''}</li>`).join('');
     return `<ul class="archive-list">${items}</ul>`;
   }
 

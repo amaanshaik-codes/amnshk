@@ -3,7 +3,7 @@
 module.exports = ctx => {
   const { fs, path, displayName, publicLabel, escapeHtml, urlPath, outputName } = ctx;
   const order = ['journal', 'readings', 'writings', 'books', "what's bad about", 'films', 'games', 'music', 'links'];
-  const units = new Map([['films', 'film'], ['games', 'game'], ['links', 'site']]);
+  const units = new Map([['films', 'film'], ['games', 'game'], ['links', 'site'], ['music', 'album']]);
   const amount = (n, unit, plural = unit + 's') => ({ n, label: n + ' ' + (n === 1 ? unit : plural) });
 
   function siteSections(root, renderers) {
@@ -19,20 +19,18 @@ module.exports = ctx => {
         let detail = '';
         if (entry.isDirectory()) {
           if (key === 'journal') detail = amount(renderers.journalEntries(file).length, 'entry', 'entries');
-          if (ctx.isReadingsPath(name)) {
+          else if (ctx.isReadingsPath(name)) {
             const categories = renderers.readingCategories(file, name);
-            detail = categories.some(c => c.count === null)
+            detail = categories.some(c => c.isFolder)
               ? amount(categories.length, 'category', 'categories')
               : amount(categories.reduce((sum, c) => sum + c.count, 0), 'article');
+          } else {
+            const unit = ctx.isBooksPath(name) ? 'book' : ctx.isBadAboutPath(name) ? 'essay' : 'item';
+            detail = amount(ctx.folderCount(file), unit);
           }
-          if (key === 'writings') detail = amount(fs.readdirSync(file, { withFileTypes: true }).filter(e => ctx.isListed(file, e)).length, 'section');
-          if (key === 'books') detail = amount(fs.readdirSync(file, { withFileTypes: true }).filter(e => e.isFile() && ctx.isListed(file, e)).length, 'book');
-          if (ctx.isBadAboutPath(name)) detail = amount(renderers.badAboutEntries(file, name).length, 'essay');
         } else {
-          const source = fs.readFileSync(file, 'utf8');
-          if (key === 'music') detail = amount(renderers.parseAlbums(source).albums.length, 'album');
           const unit = units.get(key);
-          if (unit) detail = amount(renderers.catalogue(ctx.parseProperties(source).body, key).count, unit);
+          if (unit) detail = amount(ctx.catalogueCount(key, fs.readFileSync(file, 'utf8')), unit);
         }
         const rank = order.indexOf(key);
         return { rank: rank < 0 ? order.length : rank, href, detail, label: publicLabel(displayName(name)) };
@@ -40,16 +38,11 @@ module.exports = ctx => {
     return entries;
   }
 
-  function sectionList(sections, currentPath) {
+  function sectionList(sections) {
     const links = sections.map(({ href, detail, label }) => {
-      const current = currentPath === href;
-      const ancestor = href.endsWith('/') && currentPath.startsWith(href);
       const count = detail ? `<span class="leader"></span><span class="total" title="${detail.label}"><span aria-hidden="true">${detail.n}</span><span class="sr-only">${detail.label}</span></span>` : '';
       const content = `<span>${escapeHtml(label)}</span>${count}`;
-      const link = current
-        ? `<span aria-current="page">${content}</span>`
-        : `<a href="${href}"${ancestor ? ' aria-current="location"' : ''}>${content}</a>`;
-      return '<li>' + link + '</li>';
+      return `<li><a href="${href}">${content}</a></li>`;
     }).join('');
     return '<ul class="sections">' + links + '</ul>';
   }

@@ -1,28 +1,30 @@
-// Generic folder: any folder that is not one of the special sections. Lists
-// its pages and subfolders A-Z, each with a small kind label.
-
+// Folders show the number of visible children. Catalogues show their items.
 module.exports = (ctx) => {
   const {
-    fs, path, escapeHtml, parseProperties, markdownTitle, outputName,
-    displayName, folderDisplayName, publicLabel, urlPath,
-    sortEntries,
+    fs, path, parseProperties, markdownTitle, outputName,
+    displayName, folderDisplayName, publicLabel, urlPath, sortEntries,
   } = ctx;
 
   function renderFolderListing(sourceDir, relativeDir) {
     const entries = sortEntries(fs.readdirSync(sourceDir, { withFileTypes: true }))
-      .filter((entry) => ctx.isListed(sourceDir, entry));
+      .filter(entry => ctx.isListed(sourceDir, entry));
     if (!entries.length) return '<p>No entries yet.</p>';
-    const items = entries.map((entry) => {
+    const items = entries.map(entry => {
+      const sourcePath = path.join(sourceDir, entry.name);
       const relativePath = path.join(relativeDir, entry.name);
+      let title, href, count;
       if (entry.isDirectory()) {
-        return `<li class="folder-entry"><a class="folder-entry-link DIR" href="${urlPath(relativePath)}/"><span class="folder-entry-title">${escapeHtml(publicLabel(folderDisplayName(entry.name)))}</span><span class="folder-entry-kind">folder</span></a></li>`;
+        title = publicLabel(folderDisplayName(entry.name));
+        href = urlPath(relativePath) + '/';
+        count = ctx.folderCount(sourcePath);
+      } else {
+        const source = fs.readFileSync(sourcePath, 'utf8');
+        const note = parseProperties(source);
+        title = markdownTitle(note.body, publicLabel(displayName(entry.name)), note.fields);
+        href = urlPath(path.join(relativeDir, outputName(entry.name, relativePath)));
+        count = ctx.catalogueCount(ctx.noteKind(relativePath), source);
       }
-      const sourceText = fs.readFileSync(path.join(sourceDir, entry.name), 'utf8');
-      const note = parseProperties(sourceText);
-      const destinationName = outputName(entry.name, relativePath);
-      const destinationPath = path.join(relativeDir, destinationName);
-      const title = markdownTitle(note.body, publicLabel(displayName(entry.name)), note.fields);
-      return `<li class="folder-entry"><a class="folder-entry-link EXEC" href="${urlPath(destinationPath)}"><span class="folder-entry-title">${escapeHtml(title)}</span><span class="folder-entry-kind">page</span></a></li>`;
+      return `<li>${ctx.listingLink(href, title, count)}</li>`;
     });
     return `<ul class="folder-list">${items.join('')}</ul>`;
   }

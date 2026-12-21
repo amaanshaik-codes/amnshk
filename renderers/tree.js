@@ -35,7 +35,7 @@ module.exports = (ctx) => {
       if (entry.isDirectory()) {
         const name = escapeHtml(publicLabel(folderDisplayName(entry.name)));
         const children = renderTree(sourcePath, relativePath);
-        const link = `<a class="DIR" href="${urlPath(relativePath)}/">${name}</a>`;
+        const link = `<a class="DIR" href="${urlPath(relativePath)}/">${name}</a><span class="total">${children.length}</span>`;
         lines.push(children.length
           ? `<li><details open><summary>${link}</summary><ul>${children.join('')}</ul></details></li>`
           : `<li>${link}</li>`);

@@ -10,7 +10,7 @@
 
 module.exports = (ctx) => {
   const {
-    fs, path, escapeHtml, parseProperties, outputName, publicLabel, displayName,
+    fs, path, parseProperties, outputName, publicLabel, displayName,
     folderDisplayName, urlPath, sortEntries,
   } = ctx;
 
@@ -35,6 +35,7 @@ module.exports = (ctx) => {
         articles.push({
           title: publicLabel(folderDisplayName(entry.name)),
           href: `${urlPath(relativePath)}/`,
+          count: ctx.folderCount(path.join(sourceDir, entry.name)),
         });
         continue;
       }
@@ -53,7 +54,7 @@ module.exports = (ctx) => {
   function renderArticlesListing(sourceDir, relativeDir) {
     const articles = collectArticles(sourceDir, relativeDir);
     if (!articles.length) return '<p>No articles yet.</p>';
-    const items = articles.map((article) => `<li><a href="${article.href}">${escapeHtml(article.title)}</a></li>`).join('');
+    const items = articles.map(({ href, title, count }) => `<li>${ctx.listingLink(href, title, count)}</li>`).join('');
     return `<ul class="plain-list">${items}</ul>`;
   }
 

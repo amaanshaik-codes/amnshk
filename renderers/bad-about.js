@@ -1,23 +1,25 @@
 // File names are the short labels for this collection.
 module.exports = (ctx) => {
   const {
-    fs, path, escapeHtml, outputName, publicLabel, displayName, urlPath,
+    fs, path, outputName, publicLabel, displayName, urlPath,
     sortEntries,
   } = ctx;
 
   function badAboutEntries(sourceDir, relativeDir) {
     return sortEntries(fs.readdirSync(sourceDir, { withFileTypes: true }))
-      .filter((entry) => entry.name.toLowerCase().endsWith('.md') && ctx.isListed(sourceDir, entry))
+      .filter((entry) => ctx.isListed(sourceDir, entry))
       .map((entry) => ({
         label: publicLabel(displayName(entry.name)),
-        href: urlPath(path.join(relativeDir, outputName(entry.name, path.join(relativeDir, entry.name)))),
+        href: entry.isDirectory() ? urlPath(path.join(relativeDir, entry.name)) + '/'
+          : urlPath(path.join(relativeDir, outputName(entry.name, path.join(relativeDir, entry.name)))),
+        count: entry.isDirectory() ? ctx.folderCount(path.join(sourceDir, entry.name)) : null,
       }));
   }
 
   function renderBadAboutCollection(sourceDir, relativeDir) {
     const entries = badAboutEntries(sourceDir, relativeDir);
     if (!entries.length) return '<p>No entries yet.</p>';
-    const rows = entries.map((entry) => `<li><a href="${entry.href}">${escapeHtml(entry.label)}</a></li>`).join('');
+    const rows = entries.map(({ href, label, count }) => `<li>${ctx.listingLink(href, label, count)}</li>`).join('');
     return `<ul class="archive-list">${rows}</ul>`;
   }
 

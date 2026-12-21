@@ -79,12 +79,20 @@ for (const file of pages) {
   assert.equal(html.includes('id="intro-text"'), html.includes('src="/intro.js"'));
   assert.doesNotMatch(html, /class="parent"|class="back-link"|← /);
   const sections = [...html.matchAll(/<ul class="sections">.*?<\/ul>/gs)].map(match => match[0]);
-  assert.equal(sections.length, journal ? 0 : 1, file + ' section navigation');
+  const home = file === 'index.html';
+  assert.equal(sections.length, home ? 1 : 0, file + ' section navigation');
+  if (home) {
+    assert.match(html, /<header>\s*<h1 class="masthead">/);
+    assert.match(html, /<nav class="contents"[^>]*><h2>Contents<\/h2>.*?<\/nav>\s*<main id="main-content">/s);
+  } else {
+    assert.doesNotMatch(html, /<header|class="contents"/);
+    assert.match(html, /<main [^>]*>\s*<h1 class="page-title"><a href="\/">Home<\/a><span class="separator"/);
+  }
+  assert.doesNotMatch(html, /class="readings-count">folder<|class="folder-entry-kind"/);
   if (journal) {
     assert.match(html, /<article class="reader journal-entry">/);
     assert.doesNotMatch(html, /<header|<footer|class="contents"/);
   } else {
-    assert.match(html, /<nav class="contents"[^>]*><h2>Contents<\/h2>.*?<\/nav>\s*<main id="main-content">/s);
     assert.doesNotMatch(html, /<details class="menu">|class="note-tags"|href="\/tags\//);
     assert.match(html, /<a href="\/file-tree\/"[^>]*><img src="\/badges\/no-ai-human-content.png"/);
   }

@@ -49,18 +49,20 @@ try {
   write('books/z-new.md', '---\ntitle: Another Book\nauthor: Jane Doe\n---\n## Arrival\n\nText\n\n## Departure\n\nEnd');
   write('Trips/Weekend.md', 'A new section. [[01-01-2027]] and [December](../Journal Entries/31-12-2026.md)');
   write('Trips/Day trips/Place.md', 'A nested note.');
+  write('Trips/Day trips/.hidden.md', 'Private');
+  write('Trips/Day trips/Empty.md', '');
+  write('Trips/Day trips/README.md', 'Instructions');
   build();
 
   const home = page('index.html');
   for (const label of ['2 entries', '2 books', '2 articles', '2 albums', '2 games', '1 film', 'Trips', 'New year']) {
     assert.ok(home.includes(label), label);
   }
-  // A newly added public folder must be reachable from other sections.
-  assert.match(page('music.html'), /<a href="\/Trips\/"><span>Trips<\/span>/);
-  assert.match(page('music.html'), /<span aria-current="page"><span>Music<\/span>/);
-  assert.match(page('Trips/weekend.html'), /<a href="\/Trips\/" aria-current="location">/);
+  assert.match(home, /href="\/Trips\/"><span>Trips<\/span>.*?title="2 items"/);
+  assert.match(page('Trips/index.html'), /Day trips<\/span><span class="leader"><\/span><span class="total">1</);
+  assert.match(page('music.html'), /<h1 class="page-title"><a href="\/">Home<\/a>.*>Music</);
   assert.match(home, /Home <strong>intro<\/strong>/);
-  assert.match(page('Trips/weekend.html'), /<h1 class="page-title"><a href="\/Trips\/">Trips<\/a>.*>\/<.*>Weekend</);
+  assert.match(page('Trips/weekend.html'), /<h1 class="page-title"><a href="\/">Home<\/a>.*<a href="\/Trips\/">Trips<\/a>.*>\/<.*>Weekend</);
   assert.match(page('Trips/Day trips/place.html'), /<h1 .*href="\/Trips\/".*href="\/Trips\/Day%20trips\/".*Place/);
   assert.equal(source('Trips/Day trips/INDEX.md'), '');
   assert.ok(!fs.existsSync(path.join(tmp, 'Content/.private/INDEX.md')));
@@ -84,7 +86,7 @@ try {
   assert.doesNotMatch(older, /rel="prev"/);
   assert.doesNotMatch(newer, /rel="next"/);
   assert.match(older, /December — café\..*<a href="https:\/\/example.org".*>Link<\/a>/s);
-  assert.match(newer, /<h1 .*href="\/Journal%20Entries\/">Journal Entries<\/a>.*aria-current="page">\d{5}</);
+  assert.match(newer, /<h1 .*href="\/">Home<\/a>.*href="\/Journal%20Entries\/">Journal Entries<\/a>.*aria-current="page">\d{5}</);
   assert.match(newer, /<time datetime="2027-01-01">10:00 AM Friday 1 January 2027<\/time>/);
   assert.match(newer, /New year #work #coding<br>Second line\./);
   assert.doesNotMatch(newer, /#secret|tags:|<header|<footer|<details/);
@@ -130,7 +132,7 @@ try {
   assert.match(page("My Writings/What's Bad About/index.html"), /class="archive-list"/);
   move('Readings', 'My Readings');
   build();
-  assert.match(page('My Readings/index.html'), /href="\/My%20Readings\/books\/"/);
+  assert.match(page('My Readings/index.html'), /href="\/My%20Readings\/books\/">Books<\/a><span class="readings-count">3</);
   assert.match(page('My Readings/science.html'), /class="readings-category"/);
   console.log('Five isolated builds passed, including calendar navigation, moves, renames and removal.');
 } finally {
