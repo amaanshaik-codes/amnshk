@@ -2,7 +2,7 @@ when i was a kid i had a book named 'The Great Book of Everything'. and i used t
 
 and normally i just like to read articles about things or people that i got to know from a book, music, movies, stories, religion etc
 
-following are such articles that i've read lately 
+
 
 <!-- How this folder is written (not shown on the page).
 Each category is one note. Group entries under a single-letter heading, one link
