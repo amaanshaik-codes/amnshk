@@ -1,8 +1,8 @@
 // Folders show the number of visible children. Catalogues show their items.
 module.exports = (ctx) => {
   const {
-    fs, path, parseProperties, markdownTitle, outputName,
-    displayName, folderDisplayName, publicLabel, urlPath, sortEntries,
+    fs, path, parseProperties, noteTitle, outputName,
+    folderDisplayName, publicLabel, urlPath, sortEntries,
   } = ctx;
 
   function renderFolderListing(sourceDir, relativeDir) {
@@ -20,7 +20,7 @@ module.exports = (ctx) => {
       } else {
         const source = fs.readFileSync(sourcePath, 'utf8');
         const note = parseProperties(source);
-        title = markdownTitle(note.body, publicLabel(displayName(entry.name)), note.fields);
+        title = noteTitle(entry.name, note.fields);
         href = urlPath(path.join(relativeDir, outputName(entry.name, relativePath)));
         count = ctx.catalogueCount(ctx.noteKind(relativePath), source);
       }

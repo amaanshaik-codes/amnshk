@@ -10,7 +10,7 @@
 
 module.exports = (ctx) => {
   const {
-    fs, path, parseProperties, outputName, publicLabel, displayName,
+    fs, path, parseProperties, outputName, publicLabel, noteTitle,
     folderDisplayName, urlPath, sortEntries,
   } = ctx;
 
@@ -44,7 +44,7 @@ module.exports = (ctx) => {
       const destinationName = outputName(entry.name, relativePath);
       const linkPath = path.join(relativeDir, destinationName);
       articles.push({
-        title: note.fields.title || publicLabel(displayName(entry.name)),
+        title: noteTitle(entry.name, note.fields),
         href: urlPath(linkPath),
       });
     }

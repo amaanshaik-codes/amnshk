@@ -5,7 +5,7 @@
 }
 .search-trigger[hidden] { display: none; }
 .search-trigger:is(:hover, :focus-visible) { background: var(--dots); }
-header .search-trigger { margin: -.5rem -.6rem -.5rem auto; }
+header .search-trigger { order: 1; margin: -.5rem -.6rem -.5rem auto; }
 .inner main, .journal-reader { position: relative; }
 .page-title { padding-right: 2.4rem; }
 .page-title + .search-trigger { position: absolute; right: -.6rem; top: -.25rem; }
@@ -22,7 +22,7 @@ header .search-trigger { margin: -.5rem -.6rem -.5rem auto; }
 #search-query:focus { border-color: var(--ink); box-shadow: 0 1px var(--ink); outline: none; }
 #search-query::-webkit-search-cancel-button { display: none; }
 header #search-query { flex: 0 1 20rem; width: 0; margin-left: auto; }
-header #search-query:not([hidden]) + .search-trigger { margin-left: -.35rem; }
+header .search-trigger[aria-expanded="true"] { margin-left: -.35rem; }
 main #search-query { width: 100%; margin-bottom: 1.25rem; }
 #site-search:not([hidden]) ~ * { display: none; }
 .search-status {
@@ -45,4 +45,7 @@ main #search-query { width: 100%; margin-bottom: 1.25rem; }
   .page-title + .search-trigger { top: -.45rem; }
   .journal-reader .search-trigger { top: 1.05rem; }
   header #search-query { flex: 1; max-width: 16rem; }
+  /* On phones, put results immediately below the field and above the keyboard. */
+  .page-grid:has(#site-search:not([hidden])) .contents { display: none; }
+  .home #site-search { padding-top: 1rem; }
 }

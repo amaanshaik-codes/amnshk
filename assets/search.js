@@ -132,7 +132,7 @@
   const input = document.getElementById('search-query');
   const status = panel.querySelector('.search-status');
   const list = panel.querySelector('.search-results');
-  let search, loading;
+  let search, loading, returnFocus, returnY;
 
   function render() {
     list.replaceChildren();
@@ -177,6 +177,10 @@
   }
 
   function openSearch() {
+    if (input.hidden) {
+      returnFocus = document.activeElement;
+      returnY = window.scrollY;
+    }
     input.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
     trigger.setAttribute('aria-label', 'Close search');
@@ -194,14 +198,18 @@
     render();
   }
 
-  function closeSearch() {
+  function closeSearch(restore = true) {
     input.hidden = true;
     input.value = '';
     trigger.setAttribute('aria-expanded', 'false');
     trigger.setAttribute('aria-label', 'Search site');
     trigger.title = 'Search site (/)';
     render();
-    trigger.focus({ preventScroll: true });
+    if (restore) {
+      const previous = returnFocus === document.body ? trigger : returnFocus;
+      previous.focus({ preventScroll: true });
+      window.scrollTo(0, returnY);
+    }
   }
 
   trigger.hidden = false;
@@ -209,7 +217,7 @@
   // Reveal the original content before following a same-page anchor.
   list.addEventListener('click', event => {
     const link = event.target.closest('a');
-    if (link && link.pathname === location.pathname && !event.ctrlKey && !event.metaKey) closeSearch();
+    if (link && link.pathname === location.pathname && !event.ctrlKey && !event.metaKey && !event.shiftKey) closeSearch(false);
   });
   input.addEventListener('input', render);
   input.addEventListener('keydown', event => {

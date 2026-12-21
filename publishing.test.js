@@ -40,6 +40,7 @@ try {
   write('Journal Entries/01-01-2027.md', '---\ntags: [Work, journal]\n---\n10:00 AM Friday 1 January 2027\n\nNew year #work #coding\nSecond line.\n\n<!-- #secret -->');
   write('Journal Entries/02-01-2027.md', '');
   write('Journal Entries/.draft.md', '#secret');
+  write('Journal Entries/JournalEntryTemplate.md', '{{time:h:mm A}} {{date:dddd DD MMMM YYYY}}');
   write('.private/note.md', '#secret');
   write('Readings/README.md', 'Not a listing #secret');
   write('Readings/Science.md', '# Z\n[Zinc](https://example.org/z)\n[Ants](https://example.org/a)');
@@ -47,8 +48,9 @@ try {
   write('Games.md', '# W\n[Watch Dogs](https://example.org/w)\n[Ant](https://example.org/a) *PC*\nGreat.');
   write('Films.md', '[Rains](https://example.org/r)\nMy review');
   write('books/z-new.md', '---\ntitle: Another Book\nauthor: Jane Doe\n---\n## Arrival\n\nText\n\n## Departure\n\nEnd');
+  write('Stuff I Use.md', 'A few favourites.\n\n# Websites\n\nLinks here.\n\n# Hardware\n\nLaptop.');
   write('Trips/Weekend.md', 'A new section. [[01-01-2027]] and [December](../Journal Entries/31-12-2026.md)');
-  write('Trips/Day trips/Place.md', 'A nested note.');
+  write('Trips/Day trips/Place.md', '# Getting there\n\nA nested note.');
   write('Trips/Day trips/.hidden.md', 'Private');
   write('Trips/Day trips/Empty.md', '');
   write('Trips/Day trips/README.md', 'Instructions');
@@ -74,10 +76,17 @@ try {
   }
   assert.match(home, /href="\/Trips\/"><span>Trips<\/span>.*?title="2 items"/);
   assert.match(page('Trips/index.html'), /Day trips<\/span><span class="leader"><\/span><span class="total">1</);
-  assert.match(page('music.html'), /<h1 class="page-title"><a href="\/">Home<\/a>.*>Music</);
+  assert.match(page('music.html'), /<h1 class="page-title"><span class="path-part"><a href="\/">Home<\/a>.*>Music</);
+  const stuff = page('stuff-i-use.html');
+  assert.match(stuff, /aria-current="page">Stuff I Use<\/span>/);
+  assert.match(stuff, /<title>Stuff I Use<\/title>/);
+  assert.match(stuff, /<h2>Websites<\/h2>.*<h2>Hardware<\/h2>/s);
+  assert.equal(index.find(item => item.href === '/stuff-i-use.html').title, 'Stuff I Use');
   assert.match(home, /Home <strong>intro<\/strong>/);
-  assert.match(page('Trips/weekend.html'), /<h1 class="page-title"><a href="\/">Home<\/a>.*<a href="\/Trips\/">Trips<\/a>.*>\/<.*>Weekend</);
-  assert.match(page('Trips/Day trips/place.html'), /<h1 .*href="\/Trips\/".*href="\/Trips\/Day%20trips\/".*Place/);
+  assert.match(page('Trips/weekend.html'), /<h1 class="page-title"><span class="path-part"><a href="\/">Home<\/a>.*<a href="\/Trips\/">Trips<\/a>.*>\/<.*>Weekend</);
+  assert.match(page('Trips/Day trips/place.html'), /<h1 .*href="\/Trips\/".*href="\/Trips\/Day%20trips\/".*aria-current="page">Place<\/span>/);
+  assert.match(page('Trips/Day trips/place.html'), /<h2>Getting there<\/h2>/);
+  assert.match(page('Trips/Day trips/index.html'), /href="\/Trips\/Day%20trips\/place\.html">Place<\/a>/);
   assert.equal(source('Trips/Day trips/INDEX.md'), '');
   assert.ok(!fs.existsSync(path.join(tmp, 'Content/.private/INDEX.md')));
   assert.match(page('file-tree/index.html'), /<details open><summary>.*href="\/Trips\/">Trips<\/a>/s);
@@ -115,6 +124,7 @@ try {
   write('Journal Entries/29-02-2028.md', 'Leap day');
   write('music.md', '[New](https://example.org/n) - New Artist');
   write('Trips/Day trips/INDEX.md', 'Somewhere **nearby**.');
+  write('Trips/Day trips/Place.md', '---\ntitle: Lakeside\n---\n# Getting there\n\nBy train.');
   write('Journal Entries/INDEX.md', '');
   build();
   const leap = formatDay(dayFromName('29-02-2028.md'));
@@ -125,6 +135,8 @@ try {
   assert.ok(page('Journal Entries/' + newDay + '.html').includes('rel="next" href="' + link(leap) + '"'));
   assert.equal(source('Trips/Day trips/INDEX.md'), 'Somewhere **nearby**.');
   assert.match(page('Trips/Day trips/index.html'), /Somewhere <strong>nearby<\/strong>/);
+  assert.match(page('Trips/Day trips/index.html'), /href="\/Trips\/Day%20trips\/place\.html">Lakeside<\/a>/);
+  assert.match(page('Trips/Day trips/place.html'), /aria-current="page">Lakeside<\/span>.*<h2>Getting there<\/h2>/s);
   assert.doesNotMatch(page('Journal Entries/index.html'), /id="intro-text"|introduction/);
   assert.doesNotMatch(page('file-tree/index.html'), />INDEX<\/a>/i);
   assert.ok(!fs.existsSync(path.join(tmp, 'public/tags')));

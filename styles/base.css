@@ -50,9 +50,12 @@ p:last-child { margin-bottom: 0; }
 .reader { line-height: 1.55; }
 .intro { margin-bottom: 1.25rem; }
 #intro-text, .intro-body { display: flow-root; }
-#intro-text.preview {
-  max-height: 2lh; overflow: clip;
+/* Clamp the paragraph itself so paragraph spacing never cuts a line in half. */
+#intro-text.preview .intro-body > p:first-child {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden; margin-bottom: 0;
 }
+#intro-text.preview .intro-body > :not(:first-child) { display: none; }
 .intro button {
   padding: .2rem 0; border: 0; background: none; cursor: pointer;
   color: var(--link); font: 1.04rem/1.5 var(--font-serif);
@@ -105,8 +108,13 @@ header {
 .sections a > :first-child { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .14em; }
 .leader, .readings-index li::before { flex: 1; border-bottom: 1px dotted var(--rule); }
 .total, .readings-count { font: .85rem/1.5 var(--mono); color: var(--muted); }
-.page-title { font-size: 1.65rem; line-height: 1.35; margin-bottom: 1.4rem; text-wrap: pretty; }
+.page-title {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  font-size: 1.65rem; line-height: 1.35; margin-bottom: 1.4rem;
+}
+.path-part { display: flex; align-items: baseline; max-width: 100%; }
 .page-title a { font: 500 1.05rem/1.5 var(--sans); }
+.page-title a, .page-title [aria-current] { min-width: 0; text-wrap: balance; }
 .separator { margin-inline: .4em; font: 400 1.05rem/1 var(--sans); color: var(--muted); }
 .dateline, .archive-key { font-style: italic; margin: -.5rem 0 1.2rem; }
 
@@ -173,10 +181,11 @@ header {
 .letters a, .chapters a { min-width: 1.55rem; text-align: center; padding-block: .2rem; }
 .to-top { margin-left: auto; }
 :target { scroll-margin-top: 1.5rem; }
-main:has(.letters, .chapters) :is([id], a, summary) { scroll-margin-top: 7rem; }
-@media (min-width: 65rem) {
-  main:has(.letters, .chapters):not(:has(nav a:nth-of-type(21))) :is([id], a, summary) { scroll-margin-top: 4.3rem; }
-}
+/* The reading column stays narrow even on a wide screen. Reserve two rows
+   for longer indexes and keep a single row close to its destination. */
+main:has(.letters, .chapters) { --jump-offset: 4rem; }
+main:has(:is(.letters, .chapters) a:nth-of-type(19)) { --jump-offset: 6rem; }
+main:has(.letters, .chapters) :is([id], a, summary) { scroll-margin-top: var(--jump-offset); }
 /* Leave room to read even if a future book has hundreds of chapters. */
 :is(.letters, .chapters):has(a:nth-of-type(27)) { position: static; }
 .printed { margin: .5rem 0 1.4rem; }
@@ -186,7 +195,7 @@ main:has(.letters, .chapters) :is([id], a, summary) { scroll-margin-top: 7rem; }
 @media (max-height: 30rem) {
   .letters, .chapters { position: static; }
 }
-li:target { background: var(--dots); }
+li:target, :is(.readings-letter, .album-letter, .letter-heading, .book-viewer h2):target { background: var(--dots); }
 .book-viewer p.short { margin: 0; line-height: 1.55; }
 .book-viewer .short + .prose { margin-top: 1rem; }
 .book-viewer p.prose + p.prose { text-indent: 1.5em; }

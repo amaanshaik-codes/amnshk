@@ -47,6 +47,14 @@ assert.equal((notes.body.match(/<h2 id="chapter-/g) || []).length, 2);
 const alphabet = [...'ABCDEFGH'].map(c => `[${c} title](https://example.org/${c})`).join('\n');
 const albums = render.renderMusicPage(alphabet);
 const readings = render.renderReadingCategory(alphabet, 'Readings');
+const excerpts = require('./lib/search-index').createSearchIndex();
+excerpts.add('/readings.html', 'Readings', readings);
+excerpts.add('/books/example.html', 'Example', scan.body);
+assert.equal(excerpts.pages.find(item => item.title === 'Readings').preview, '');
+const bookResult = excerpts.pages.find(item => item.title === 'Example');
+assert.doesNotMatch(bookResult.preview, /Front matter|Contents/);
+assert.match(bookResult.preview, /First section/);
+assert.match(bookResult.terms, /\bcontents\b/);
 for (const letter of 'ABCDEFGH') {
   for (const [page, prefix] of [[albums, 'album'], [readings, 'reading']]) {
     assert.ok(page.includes(`href="#${prefix}-${letter}"`));
@@ -144,7 +152,7 @@ for (const file of pages) {
     assert.match(html, /<nav class="contents"[^>]*><h2>Contents<\/h2>.*?<\/nav>\s*<main id="main-content">/s);
   } else {
     assert.doesNotMatch(html, /<header|class="contents"/);
-    assert.match(html, /<main [^>]*>\s*<h1 class="page-title"><a href="\/">Home<\/a><span class="separator"/);
+    assert.match(html, /<main [^>]*>\s*<h1 class="page-title"><span class="path-part"><a href="\/">Home<\/a><span class="separator"/);
   }
   assert.doesNotMatch(html, /class="readings-count">folder<|class="folder-entry-kind"/);
   if (journal) {

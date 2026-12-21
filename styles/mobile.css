@@ -54,6 +54,7 @@
   .chapters span { grid-column: span 3; }
   .letters a, .chapters a { padding-block: .3rem; }
   .to-top { grid-column: -3 / -1; }
+  main:has(.letters, .chapters) { --jump-offset: 6.25rem; }
   footer { gap: 1.15rem; }
   .badges { --badge: 96px; margin-left: 0; order: 1; }
   .back-top { margin-left: auto; }
@@ -61,7 +62,10 @@
 @media (max-width: 38rem) {
   .album-index, .readings-category, .readings-index, .plain-list:has(li:nth-child(10)) { columns: 1; }
   .badges { width: 100%; }
-  main:has(.letters, .chapters) :is([id], a, summary) { scroll-margin-top: 10rem; }
+  main:has(:is(.letters, .chapters) a:nth-of-type(16)) { --jump-offset: 8.5rem; }
+}
+@media (max-height: 30rem) {
+  main:has(.letters, .chapters) :is([id], a, summary) { scroll-margin-top: 1.5rem; }
 }
 /* On shorter phones spend less height on the gaps, without clipping longer updates. */
 @media (max-width: 48rem) and (max-height: 48rem) {

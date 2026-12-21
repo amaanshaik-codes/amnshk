@@ -232,11 +232,11 @@ function buildFolder(sourceDir, relativeDir = '') {
       const text = toUsAscii(note.body);
       fs.writeFileSync(destinationPath, text, 'ascii');
       const readerPath = `${destinationPath}.html`;
-      const readerTitle = md.markdownTitle(note.body, md.publicLabel(md.displayName(entry.name)), note.fields);
+      const readerTitle = md.noteTitle(entry.name, note.fields);
       const readerBody = `<article class="text-viewer">${md.markdownToHtml(text, relativeDir)}</article>`;
       fs.writeFileSync(readerPath, layout(readerTitle, readerBody, md.urlPath(path.join(relativeDir, destinationName))));
     } else {
-      const title = md.markdownTitle(note.body, md.publicLabel(md.displayName(entry.name)), note.fields);
+      const title = md.noteTitle(entry.name, note.fields);
       const isBookFile = md.isBooksPath(relativeDir) && !entry.isDirectory();
       const body = md.isMusicFile(entry.name, relativePath)
         ? renderers.renderMusicPage(sourceText)
@@ -315,7 +315,7 @@ const welcomeSource = fs.existsSync(path.join(contentRoot, 'Welcome.md'))
   ? fs.readFileSync(path.join(contentRoot, 'Welcome.md'), 'utf8')
   : '';
 const welcomeNote = md.parseProperties(welcomeSource);
-const welcomeHeading = md.markdownTitle(welcomeNote.body, '', welcomeNote.fields);
+const welcomeHeading = welcomeNote.fields.title;
 const homeBody = `<div class="home-page">${welcomeHeading ? '' : '<h2>Welcome</h2>'}${md.markdownToHtml(welcomeNote.body, '')}${renderers.renderHomeCategories(contentRoot)}</div>`;
 fs.writeFileSync(path.join(outputRoot, 'index.html'), layout('Home', homeBody, '/'));
 

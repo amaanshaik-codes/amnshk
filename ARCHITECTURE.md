@@ -85,8 +85,10 @@ This document explains how the site works in plain English, for someone who isn'
 | Films, Games, Links | Top-level `Films.md`, `Games.md`, `links.md` | `renderers/catalogue.js` keeps notes under their titles. Games sort by title and get letter jump links. Films and websites keep their written order. |
 | Music | Top-level `music.md` | `renderers/music.js` sorts albums and keeps artists and listening notes with the album title. |
 | Articles | `articles` | `renderers/articles.js` lists articles and subfolders. |
-| What's Bad About | `what's bad about` or `whats bad about` | `renderers/bad-about.js` uses file names as short archive labels. The individual page uses the full title. |
+| What's Bad About | `what's bad about` or `whats bad about` | `renderers/bad-about.js` uses filenames as short archive labels. The full essay heading stays in the body. |
 | Other folders | Any other name | `renderers/generic.js` lists folders and pages with type labels. |
+
+`noteTitle()` in `lib/markdown.js` uses the frontmatter title or the readable filename. It never reads body headings. Books use their own cover metadata and journal breadcrumbs use day numbers.
 
 The shared `isListed()` helper in `build.js` decides which files can appear in a listing. The catalogue renderers and validation use `parseLinkLine()` in `lib/markdown.js` so a URL containing parentheses is read consistently.
 

@@ -154,8 +154,10 @@ function pageHeading(title, currentPath) {
     const href = '/' + parents.slice(0, index + 1).join('/') + '/';
     trail.push(md.anchor(href, md.escapeHtml(md.publicLabel(decodeURIComponent(part)))));
   });
-  trail.push(`<span aria-current="page">${md.escapeHtml(title)}</span>`);
-  return `<h1 class="page-title">${trail.join('<span class="separator" aria-hidden="true">/</span>')}</h1>${searchButton}${searchField}${searchResults}`;
+  const links = trail.map(link =>
+    `<span class="path-part">${link}<span class="separator" aria-hidden="true">/</span></span>`
+  ).join('');
+  return `<h1 class="page-title">${links}<span aria-current="page">${md.escapeHtml(title)}</span></h1>${searchButton}${searchField}${searchResults}`;
 }
 
 // Keep one page heading even when the source includes Markdown headings.
@@ -167,8 +169,8 @@ function homeLayout(body) {
   const sections = renderers.siteSections(contentRoot, renderers);
   return `<header>
     <h1 class="masthead"><a href="/" aria-label="AMNSHK home">A<span>MN</span>S<span>HK</span></a></h1>
-    ${searchField}
     ${searchButton}
+    ${searchField}
   </header>
   <div class="page-grid">
     <nav class="contents" aria-label="Sections"><h2>Contents</h2>${renderers.sectionList(sections)}</nav>
@@ -246,9 +248,7 @@ function buildFolder(sourceDir, relativeDir = '') {
       continue;
     }
 
-    const fallback = md.publicLabel(md.displayName(entry.name));
-    // What's Bad About lists notes by filename. Keep the heading inside the essay.
-    let title = kind === 'essays' ? fallback : md.markdownTitle(note.body, fallback, note.fields);
+    let title = md.noteTitle(entry.name, note.fields);
     let body;
     if (!note.body.trim()) {
       body = '<p class="archive-key">This entry is empty. <a href="/">Return home</a></p>';
@@ -259,7 +259,7 @@ function buildFolder(sourceDir, relativeDir = '') {
       const parsed = renderers.parseReadings(note.body);
       body = renderers.renderReadingCategory(note.body, relativeDir, parsed);
     } else if (kind === 'books') {
-      ({ title, body } = renderers.renderBook(sourceText, fallback, relativeDir));
+      ({ title, body } = renderers.renderBook(sourceText, title, relativeDir));
     } else if (['films', 'games', 'links'].includes(kind)) {
       const parsed = renderers.catalogue(note.body, kind);
       body = renderers.renderCatalogue(note.body, kind, parsed, relativeDir);

@@ -2,13 +2,16 @@
 // the full Markdown stays visible and there is no inactive control.
 const text = document.getElementById('intro-text');
 const body = text.firstElementChild;
+const first = body.firstElementChild;
 const toggle = text.nextElementSibling;
 let expanded = false;
 
 function updateIntro() {
-  // Measure the unclipped content so the result is independent of click state.
+  // scrollHeight includes the lines hidden by the clamp. Keep structured
+  // openings (such as a table) intact instead of cropping them mid-row.
   const previewHeight = 2 * parseFloat(getComputedStyle(text).lineHeight);
-  const overflows = body.getBoundingClientRect().height > previewHeight + 0.5;
+  const overflows = body.childElementCount > 1 ||
+    (first?.matches('p') && first.scrollHeight > previewHeight + 0.5);
   text.classList.toggle('preview', overflows && !expanded);
   toggle.hidden = !overflows;
   toggle.setAttribute('aria-expanded', String(expanded));

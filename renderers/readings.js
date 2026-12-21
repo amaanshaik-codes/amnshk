@@ -9,7 +9,7 @@ const { renderIntro } = require('./intro');
 module.exports = (ctx) => {
   const {
     fs, path, escapeHtml, anchor, inlineMarkdown, sortEntries,
-    outputName, urlPath, publicLabel, displayName,
+    outputName, urlPath, publicLabel, noteTitle,
   } = ctx;
 
   const parseReadingLine = ctx.parseLinkLine;
@@ -59,7 +59,7 @@ module.exports = (ctx) => {
       const note = ctx.parseProperties(sourceText);
       const readingCount = parseReadings(note.body).entries.length;
       return {
-        title: note.fields.title || publicLabel(displayName(entry.name)),
+        title: noteTitle(entry.name, note.fields),
         href: urlPath(path.join(relativeDir, outputName(entry.name, relativePath))),
         count: readingCount,
       };

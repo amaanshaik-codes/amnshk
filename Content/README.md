@@ -49,8 +49,9 @@ numeric references like `#2`. Only the website gets generated tags.
 
 ## Frontmatter (optional)
 
-A note can start with a small block naming a few things. Every field is
-optional - without it the page still builds from the file name and first line.
+Ordinary pages use the filename for the breadcrumb, browser tab and search
+results. Set `title` below to override it. A `# Heading` names a section even
+when it comes first. Books and journal entries follow the formats above.
 
 ```
 ---
