@@ -69,7 +69,6 @@ header {
 .masthead span { font-size: .78em; }
 .masthead a { display: block; color: var(--ink); text-decoration: none; }
 .masthead a::after { content: ''; display: inline-block; width: .23em; height: .23em; margin-left: .12em; background: var(--accent); }
-.byline { margin: 0; font-size: .98rem; font-style: italic; }
 .sections a, .page-title a { color: var(--link); }
 [aria-current] { font-weight: bold; color: var(--ink); }
 .sections [aria-current], .sections a:active, .intro button[aria-expanded="true"] { color: var(--accent); }

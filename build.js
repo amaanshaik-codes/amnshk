@@ -114,7 +114,7 @@ function pageDocument(title, content) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/beetle.svg" type="image/svg+xml" sizes="any">
   <meta name="description" content="${description}">
   <meta property="og:title" content="${md.escapeHtml(title)} \u00b7 AMNSHK">
   <meta property="og:description" content="${description}">
@@ -123,6 +123,7 @@ function pageDocument(title, content) {
   <link rel="preload" href="/fonts/lora_normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.${CSS_HASH}.css">
   <script src="/visitors.js" defer></script>
+  <script src="/tab-title.js" defer></script>
   ${introScript}
 </head>
 <body id="top">
@@ -152,7 +153,6 @@ function homeLayout(body) {
   const sections = renderers.siteSections(contentRoot, renderers);
   return `<header>
     <h1 class="masthead"><a href="/" aria-label="AMNSHK home">A<span>MN</span>S<span>HK</span></a></h1>
-    ${welcomeNote.fields.byline ? `<p class="byline">${md.escapeHtml(welcomeNote.fields.byline)}</p>` : ''}
   </header>
   <div class="page-grid">
     <nav class="contents" aria-label="Sections"><h2>Contents</h2>${renderers.sectionList(sections)}</nav>
@@ -230,7 +230,8 @@ function buildFolder(sourceDir, relativeDir = '') {
     }
 
     const fallback = md.publicLabel(md.displayName(entry.name));
-    let title = md.markdownTitle(note.body, fallback, note.fields);
+    // What's Bad About lists notes by filename. Keep the heading inside the essay.
+    let title = kind === 'essays' ? fallback : md.markdownTitle(note.body, fallback, note.fields);
     let body;
     if (!note.body.trim()) {
       body = '<p class="archive-key">This entry is empty. <a href="/">Return home</a></p>';
@@ -282,14 +283,14 @@ for (const [badge] of badges) {
 }
 fs.copyFileSync(path.join(root, 'assets', 'beetle.svg'), path.join(outputRoot, 'beetle.svg'));
 fs.cpSync(path.join(root, 'assets', 'fonts'), path.join(outputRoot, 'fonts'), { recursive: true });
-const faviconSource = path.join(root, 'assets', 'favicon.svg');
-if (fs.existsSync(faviconSource)) fs.copyFileSync(faviconSource, path.join(outputRoot, 'favicon.svg'));
+// Keep the previous icon URL working for older bookmarks.
+fs.copyFileSync(path.join(outputRoot, 'beetle.svg'), path.join(outputRoot, 'favicon.svg'));
 // The stylesheet is one file for the whole site instead of 23KB of inline CSS on
 // every page, so it downloads once and is reused for every later navigation.
 fs.writeFileSync(path.join(outputRoot, `style.${CSS_HASH}.css`), SITE_CSS);
 // Keep the old plain name working so anything that bookmarked it does not 404.
 fs.writeFileSync(path.join(outputRoot, 'style.css'), SITE_CSS);
-for (const script of ['intro.js', 'visitors.js']) {
+for (const script of ['intro.js', 'visitors.js', 'tab-title.js']) {
   fs.copyFileSync(path.join(root, 'assets', script), path.join(outputRoot, script));
 }
 const rootIntro = buildFolder(contentRoot);

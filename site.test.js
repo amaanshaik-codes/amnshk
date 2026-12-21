@@ -60,6 +60,44 @@ assert.match(counterSvg(1000000), /Visitors: 1000000/);
 assert.equal(require('./lib/daycount').dayFromName('31-02-2027.md'), null);
 
 const root = path.join(__dirname, 'public');
+// Exercise the hidden-tab cycle without depending on browser timer throttling.
+{
+  const original = 'Example · AMNSHK';
+  const document = Object.assign(new EventTarget(), { title: original, visibilityState: 'hidden' });
+  const window = new EventTarget();
+  const timers = new Set();
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(root, 'tab-title.js'), 'utf8'), {
+    document, window,
+    setInterval(callback) { timers.add(callback); return callback; },
+    clearInterval(callback) { timers.delete(callback); },
+  });
+  function visibility(state) {
+    document.visibilityState = state;
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+  window.dispatchEvent(new Event('pageshow'));
+  assert.equal(document.title, original);
+  assert.equal(timers.size, 0);
+  visibility('visible');
+  visibility('hidden');
+  visibility('hidden');
+  assert.equal(timers.size, 1);
+  const [tick] = timers;
+  const seen = new Set();
+  for (let i = 0; i < 14; i++) {
+    seen.add(document.title);
+    tick();
+  }
+  assert.equal(seen.size, 14);
+  assert.equal(document.title, 'Bruh.');
+  visibility('visible');
+  assert.equal(document.title, original);
+  assert.equal(timers.size, 0);
+  visibility('hidden');
+  window.dispatchEvent(new Event('pagehide'));
+  assert.equal(document.title, original);
+  assert.equal(timers.size, 0);
+}
 const policy = require('./vercel.json').headers.find(rule => rule.source === '/(.*)')
   .headers.find(header => header.key === 'Content-Security-Policy').value;
 assert.doesNotMatch(policy, /'unsafe-inline'/i);
@@ -74,6 +112,8 @@ for (const file of pages) {
   assert.equal((html.match(/<div\b/g) || []).length, (html.match(/<\/div>/g) || []).length, file + ' has unbalanced divs');
   const journal = md.isJournalPath(file) && path.basename(file) !== 'index.html';
   assert.equal((html.match(/src="\/visitors.js"/g) || []).length, 1);
+  assert.match(html, /<link rel="icon" href="\/beetle\.svg"/);
+  assert.equal((html.match(/<script src="\/tab-title\.js" defer><\/script>/g) || []).length, 1);
   assert.equal((html.match(/src="\/api\/visitors"/g) || []).length, journal ? 0 : 1);
   assert.deepEqual(Array.from(html.matchAll(/src="\/badges\/([^"]+)"/g), m => m[1]), journal ? [] : ['y2k-compliant.png', 'no-ai-human-content.png']);
   assert.equal(html.includes('id="intro-text"'), html.includes('src="/intro.js"'));
@@ -82,6 +122,7 @@ for (const file of pages) {
   const home = file === 'index.html';
   assert.equal(sections.length, home ? 1 : 0, file + ' section navigation');
   if (home) {
+    assert.doesNotMatch(html, /class="byline"/);
     assert.match(html, /<header>\s*<h1 class="masthead">/);
     assert.match(html, /<nav class="contents"[^>]*><h2>Contents<\/h2>.*?<\/nav>\s*<main id="main-content">/s);
   } else {

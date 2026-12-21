@@ -120,7 +120,7 @@ try {
   move('books', 'Readings/books');
   write('Readings/books/essay.md', 'A Book\nBy A. Writer\n\n# A\n[1] A footnote, not a reading link.');
   write('Readings/Trips/Day.md', '# A\nA paragraph, not a list.');
-  write("My Writings/What's Bad About/Traffic.md", 'An essay.');
+  write("My Writings/What's Bad About/Traffic.md", '# Why the roads are busy\n\nAn essay.');
   for (const file of ['music.md', 'Games.md', 'Films.md']) move(file, 'My Writings/' + file);
   build();
   assert.match(page('Readings/index.html'), /href="\/Readings\/books\/"/);
@@ -129,7 +129,10 @@ try {
   assert.match(page('My Writings/music.html'), /class="album-list"/);
   assert.match(page('My Writings/games.html'), /id="game-A"/);
   assert.match(page('My Writings/films.html'), /class="catalogue"/);
-  assert.match(page("My Writings/What's Bad About/index.html"), /class="archive-list"/);
+  assert.match(page("My Writings/What's Bad About/index.html"), /class="archive-list".*>Traffic<\/a>/);
+  const essay = page("My Writings/What's Bad About/traffic.html");
+  assert.match(essay, /aria-current="page">Traffic<\/span>/);
+  assert.match(essay, /<h2>Why the roads are busy<\/h2>/);
   move('Readings', 'My Readings');
   build();
   assert.match(page('My Readings/index.html'), /href="\/My%20Readings\/books\/">Books<\/a><span class="readings-count">3</);
