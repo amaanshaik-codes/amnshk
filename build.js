@@ -108,11 +108,16 @@ function renderBadge([file, label, href]) {
   return href ? `<a href="${href}" title="File Tree" aria-label="File Tree — ${label}">${image}</a>` : image;
 }
 
-const searchButton = `<button class="search-trigger" type="button" aria-label="Search site" aria-haspopup="dialog" aria-controls="site-search" title="Search site (/)" hidden>
+const searchButton = `<button class="search-trigger" type="button" aria-label="Search site" aria-expanded="false" aria-controls="search-query site-search" title="Search site (/)" hidden>
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
     <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
   </svg>
 </button>`;
+const searchField = `<input id="search-query" type="search" aria-label="Search site" placeholder="Search…" autocomplete="off" maxlength="160" hidden>`;
+const searchResults = `<section id="site-search" aria-label="Search results" hidden>
+  <p class="search-status" role="status"></p>
+  <ul class="search-results"></ul>
+</section>`;
 
 function pageDocument(title, content) {
   const description = md.escapeAttr(welcomeNote.fields.description || title);
@@ -137,15 +142,6 @@ function pageDocument(title, content) {
 </head>
 <body id="top">
   ${content}
-  <dialog id="site-search" aria-labelledby="search-label">
-    <div class="search-bar">
-      <label id="search-label" for="search-query">Search</label>
-      <button type="button" class="search-close" aria-label="Close search">×</button>
-    </div>
-    <input id="search-query" type="search" placeholder="Search the site…" autocomplete="off" maxlength="160" autofocus>
-    <p class="search-status" role="status"></p>
-    <ul class="search-results"></ul>
-  </dialog>
 </body>
 </html>
 `;
@@ -159,7 +155,7 @@ function pageHeading(title, currentPath) {
     trail.push(md.anchor(href, md.escapeHtml(md.publicLabel(decodeURIComponent(part)))));
   });
   trail.push(`<span aria-current="page">${md.escapeHtml(title)}</span>`);
-  return `<h1 class="page-title">${trail.join('<span class="separator" aria-hidden="true">/</span>')}</h1>${searchButton}`;
+  return `<h1 class="page-title">${trail.join('<span class="separator" aria-hidden="true">/</span>')}</h1>${searchButton}${searchField}${searchResults}`;
 }
 
 // Keep one page heading even when the source includes Markdown headings.
@@ -171,11 +167,12 @@ function homeLayout(body) {
   const sections = renderers.siteSections(contentRoot, renderers);
   return `<header>
     <h1 class="masthead"><a href="/" aria-label="AMNSHK home">A<span>MN</span>S<span>HK</span></a></h1>
+    ${searchField}
     ${searchButton}
   </header>
   <div class="page-grid">
     <nav class="contents" aria-label="Sections"><h2>Contents</h2>${renderers.sectionList(sections)}</nav>
-    <main id="main-content">${body}${renderers.latestJournal(contentRoot)}</main>
+    <main id="main-content">${searchResults}${body}${renderers.latestJournal(contentRoot)}</main>
   </div>`;
 }
 

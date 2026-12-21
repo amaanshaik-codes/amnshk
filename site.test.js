@@ -128,7 +128,8 @@ for (const file of pages) {
   assert.match(html, /<link rel="icon" href="\/beetle\.svg"/);
   assert.doesNotMatch(html, /<title>[^<]* · AMNSHK<\/title>/);
   assert.equal((html.match(/class="search-trigger"/g) || []).length, 1);
-  assert.match(html, /<dialog id="site-search"/);
+  assert.equal((html.match(/id="search-query"/g) || []).length, 1);
+  assert.match(html, /<main [^>]*>[\s\S]*<section id="site-search"[\s\S]*<\/main>/);
   assert.equal((html.match(/<script src="\/tab-title\.js" defer><\/script>/g) || []).length, 1);
   assert.equal((html.match(/src="\/api\/visitors"/g) || []).length, journal ? 0 : 1);
   assert.deepEqual(Array.from(html.matchAll(/src="\/badges\/([^"]+)"/g), m => m[1]), journal ? [] : ['y2k-compliant.png', 'no-ai-human-content.png']);

@@ -128,17 +128,18 @@
   }
 
   const trigger = document.querySelector('.search-trigger');
-  const dialog = document.getElementById('site-search');
-  const input = dialog.querySelector('input');
-  const status = dialog.querySelector('.search-status');
-  const list = dialog.querySelector('.search-results');
+  const panel = document.getElementById('site-search');
+  const input = document.getElementById('search-query');
+  const status = panel.querySelector('.search-status');
+  const list = panel.querySelector('.search-results');
   let search, loading;
 
   function render() {
     list.replaceChildren();
     const query = input.value.trim();
+    panel.hidden = !query;
     if (!query) {
-      status.textContent = 'Try “movies”, “social media” or “diary”.';
+      status.textContent = '';
       return;
     }
     if (!search) {
@@ -148,28 +149,38 @@
     const results = search(query);
     status.textContent = results.length
       ? results.length + (results.length === 1 ? ' result' : ' results')
-      : 'No matches. Try a shorter phrase or a related topic.';
+      : 'No results';
     const fragment = document.createDocumentFragment();
     for (const { href, title, section, preview } of results) {
       const row = document.createElement('li');
       const link = document.createElement('a');
       link.href = href;
-      link.textContent = title;
-      for (const [tag, text] of [['small', section], ['span', preview]]) {
-        if (!text) continue;
-        const detail = document.createElement(tag);
-        detail.textContent = text;
-        link.append(detail);
+      const name = document.createElement('span');
+      name.textContent = title;
+      link.append(name);
+      if (section) {
+        const path = document.createElement('small');
+        path.textContent = section;
+        link.append(path);
+      }
+      if (preview) {
+        const excerpt = document.createElement('span');
+        excerpt.className = 'search-excerpt';
+        excerpt.textContent = preview;
+        link.append(excerpt);
       }
       row.append(link);
       fragment.append(row);
     }
     list.append(fragment);
-    list.scrollTop = 0;
+
   }
 
   function openSearch() {
-    dialog.showModal();
+    input.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    trigger.setAttribute('aria-label', 'Close search');
+    trigger.title = 'Close search (Esc)';
     input.focus();
     input.select();
     if (!search && !loading) {
@@ -183,22 +194,22 @@
     render();
   }
 
+  function closeSearch() {
+    input.hidden = true;
+    input.value = '';
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-label', 'Search site');
+    trigger.title = 'Search site (/)';
+    render();
+    trigger.focus({ preventScroll: true });
+  }
+
   trigger.hidden = false;
-  trigger.addEventListener('click', openSearch);
-  dialog.querySelector('.search-close').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', event => {
-    if (event.target.closest('a')) dialog.close();
-    if (event.target === dialog) {
-      const rect = dialog.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right ||
-          event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
-    }
-  });
-  dialog.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      dialog.close();
-    }
+  trigger.addEventListener('click', () => input.hidden ? openSearch() : closeSearch());
+  // Reveal the original content before following a same-page anchor.
+  list.addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (link && link.pathname === location.pathname && !event.ctrlKey && !event.metaKey) closeSearch();
   });
   input.addEventListener('input', render);
   input.addEventListener('keydown', event => {
@@ -218,7 +229,12 @@
     else (row.previousElementSibling?.firstElementChild || input).focus();
   });
   document.addEventListener('keydown', event => {
-    if (dialog.open || event.altKey || event.target.isContentEditable ||
+    if (!input.hidden && event.key === 'Escape' && !event.isComposing) {
+      event.preventDefault();
+      closeSearch();
+      return;
+    }
+    if (event.altKey || event.target.isContentEditable ||
         event.target.matches('input, textarea, select')) return;
     if ((event.key === '/' && !event.ctrlKey && !event.metaKey) ||
         (event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey))) {
