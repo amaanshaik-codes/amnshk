@@ -5,7 +5,6 @@
     'Damn son!',
     'Hold up...',
     'Oh hell nah!',
-    'Let him cook',
     'FBI, open up!',
     'What the fuck?',
     'Why you running?',
@@ -38,7 +37,7 @@
       restore();
     } else if (wasVisible && timer === null) {
       showMessage();
-      timer = setInterval(showMessage, 3000);
+      timer = setInterval(showMessage, 30000);
     }
   }
 

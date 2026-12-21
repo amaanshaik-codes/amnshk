@@ -1,0 +1,47 @@
+/* The search control shares the wordmark row, or the first line of a path. */
+.search-trigger, .search-close {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer;
+}
+.search-trigger[hidden] { display: none; }
+.search-trigger:is(:hover, :focus-visible), .search-close:is(:hover, :focus-visible) { background: var(--dots); }
+header .search-trigger { margin: -.5rem -.6rem -.5rem auto; }
+.inner main, .journal-reader { position: relative; }
+.page-title { padding-right: 2.4rem; }
+.page-title + .search-trigger { position: absolute; right: -.6rem; top: -.25rem; }
+.journal-reader .search-trigger { right: calc(var(--gutter) - .6rem); top: calc(clamp(1.5rem, 6vw, 4rem) - .25rem); }
+
+html:has(#site-search[open]) { overflow: hidden; }
+#site-search {
+  width: min(37rem, 100% - 2rem); max-width: none;
+  max-height: 78dvh; margin: 10dvh auto auto; padding: 1rem 1.4rem 1.25rem;
+  background: var(--surface); color: var(--text); border: 1px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink); overflow-wrap: anywhere;
+}
+#site-search[open] { display: flex; flex-direction: column; }
+#site-search::backdrop { background: rgb(25 33 42 / 32%); }
+.search-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+.search-bar label { font: bold 1.5rem/1.2 var(--font-serif); color: var(--ink); }
+.search-close { font: 1.8rem/1 var(--sans); margin-right: -.6rem; }
+#search-query {
+  width: 100%; font: 1rem/1.5 var(--sans); border-radius: 0;
+  background: white; color: var(--text); border: 1px solid var(--rule); padding: .6rem .75rem;
+}
+#search-query:focus { border-color: var(--ink); outline: 1px solid var(--ink); outline-offset: 0; }
+.search-status { font: .9rem/1.5 var(--sans); color: var(--muted); margin: .85rem 0 0; }
+.search-results {
+  list-style: none; padding: 0; margin: .65rem 0 0; overflow-y: auto;
+  overscroll-behavior: contain; border-top: 4px double var(--ink);
+}
+.search-results:empty { display: none; }
+.search-results li + li { border-top: 1px solid var(--fine); }
+.search-results a { display: block; padding: .85rem .3rem; text-decoration: none; line-height: 1.4; }
+.search-results a:is(:hover, :focus-visible) { outline-offset: -2px; text-decoration: underline; }
+.search-results small, .search-results span { display: block; margin-top: .25rem; }
+.search-results small { color: var(--muted); font: .83rem/1.4 var(--sans); }
+.search-results span { color: var(--text); font-size: .93rem; }
+@media (max-width: 48rem) {
+  .page-title + .search-trigger { top: -.45rem; }
+  .journal-reader .search-trigger { top: 1.05rem; }
+  #site-search { margin-top: 1rem; max-height: calc(100dvh - 3rem); padding: .5rem 1rem 1rem; }
+}

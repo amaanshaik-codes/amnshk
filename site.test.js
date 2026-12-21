@@ -62,13 +62,13 @@ assert.equal(require('./lib/daycount').dayFromName('31-02-2027.md'), null);
 const root = path.join(__dirname, 'public');
 // Exercise the hidden-tab cycle without depending on browser timer throttling.
 {
-  const original = 'Example · AMNSHK';
+  const original = 'Example';
   const document = Object.assign(new EventTarget(), { title: original, visibilityState: 'hidden' });
   const window = new EventTarget();
   const timers = new Set();
   require('node:vm').runInNewContext(fs.readFileSync(path.join(root, 'tab-title.js'), 'utf8'), {
     document, window,
-    setInterval(callback) { timers.add(callback); return callback; },
+    setInterval(callback, delay) { assert.equal(delay, 30000); timers.add(callback); return callback; },
     clearInterval(callback) { timers.delete(callback); },
   });
   function visibility(state) {
@@ -84,11 +84,12 @@ const root = path.join(__dirname, 'public');
   assert.equal(timers.size, 1);
   const [tick] = timers;
   const seen = new Set();
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 13; i++) {
     seen.add(document.title);
     tick();
   }
-  assert.equal(seen.size, 14);
+  assert.equal(seen.size, 13);
+  assert.ok(!seen.has('Let him cook'));
   assert.equal(document.title, 'Bruh.');
   visibility('visible');
   assert.equal(document.title, original);
@@ -102,6 +103,18 @@ const policy = require('./vercel.json').headers.find(rule => rule.source === '/(
   .headers.find(header => header.key === 'Content-Security-Policy').value;
 assert.doesNotMatch(policy, /'unsafe-inline'/i);
 const pages = fs.readdirSync(root, { recursive: true }).filter(file => file.endsWith('.html'));
+const index = JSON.parse(fs.readFileSync(path.join(root, 'search-index.json'), 'utf8'));
+assert.equal(new Set(index.map(item => item.href)).size, index.length);
+for (const { href } of index) {
+  const url = new URL(href, 'https://local.test');
+  assert.equal(url.origin, 'https://local.test');
+  const file = decodeURIComponent(url.pathname.slice(1)).replace(/(^|\/)$/, '$1index.html');
+  assert.ok(pages.includes(file), 'Missing search result ' + href);
+  if (url.hash) {
+    const html = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.ok(html.includes(`id="${decodeURIComponent(url.hash.slice(1))}"`), 'Missing result anchor ' + href);
+  }
+}
 assert.ok(pages.includes('index.html'));
 assert.ok(!pages.some(file => file.startsWith('tags/')));
 let checked = 0;
@@ -113,6 +126,9 @@ for (const file of pages) {
   const journal = md.isJournalPath(file) && path.basename(file) !== 'index.html';
   assert.equal((html.match(/src="\/visitors.js"/g) || []).length, 1);
   assert.match(html, /<link rel="icon" href="\/beetle\.svg"/);
+  assert.doesNotMatch(html, /<title>[^<]* · AMNSHK<\/title>/);
+  assert.equal((html.match(/class="search-trigger"/g) || []).length, 1);
+  assert.match(html, /<dialog id="site-search"/);
   assert.equal((html.match(/<script src="\/tab-title\.js" defer><\/script>/g) || []).length, 1);
   assert.equal((html.match(/src="\/api\/visitors"/g) || []).length, journal ? 0 : 1);
   assert.deepEqual(Array.from(html.matchAll(/src="\/badges\/([^"]+)"/g), m => m[1]), journal ? [] : ['y2k-compliant.png', 'no-ai-human-content.png']);

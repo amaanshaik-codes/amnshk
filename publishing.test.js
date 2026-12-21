@@ -44,7 +44,7 @@ try {
   write('Readings/README.md', 'Not a listing #secret');
   write('Readings/Science.md', '# Z\n[Zinc](https://example.org/z)\n[Ants](https://example.org/a)');
   write('music.md', '[Zulu](https://example.org/z) - One Artist\n[Alpha](https://example.org/a) - One Artist  review');
-  write('Games.md', '# Z\n[Zebra](https://example.org/z)\n[Ant](https://example.org/a) *PC*\nGreat.');
+  write('Games.md', '# W\n[Watch Dogs](https://example.org/w)\n[Ant](https://example.org/a) *PC*\nGreat.');
   write('Films.md', '[Rains](https://example.org/r)\nMy review');
   write('books/z-new.md', '---\ntitle: Another Book\nauthor: Jane Doe\n---\n## Arrival\n\nText\n\n## Departure\n\nEnd');
   write('Trips/Weekend.md', 'A new section. [[01-01-2027]] and [December](../Journal Entries/31-12-2026.md)');
@@ -52,9 +52,23 @@ try {
   write('Trips/Day trips/.hidden.md', 'Private');
   write('Trips/Day trips/Empty.md', '');
   write('Trips/Day trips/README.md', 'Instructions');
+  write('Trips/Day trips/Hidden.md', '<!-- NeverIndexThis -->');
   build();
 
   const home = page('index.html');
+  const index = JSON.parse(page('search-index.json'));
+  const search = require('./assets/search').createSearch(index);
+  assert.doesNotMatch(JSON.stringify(index), /NeverIndexThis|#secret|\.private|\.draft|README|hidden\.html|empty\.html/i);
+  assert.equal(search('what should I watch')[0].href, '/films.html');
+  assert.equal(search('what should I watch')[1].href, '/films.html#item-rains');
+  assert.equal(search('Watch Dogs')[0].title, 'Watch Dogs');
+  assert.equal(search('diary')[0].href, '/Journal%20Entries/');
+  assert.equal(search('songs')[0].href, '/music.html');
+  assert.equal(search('music by one artist')[0].href, '/music.html#item-alpha');
+  assert.equal(search('scinece')[0].href, '/Readings/science.html');
+  assert.equal(search('cafe')[0].title, 'Day ' + formatDay(dayFromName('31-12-2026.md')));
+  assert.equal(search('January 1 2027')[0].title, 'Day ' + formatDay(dayFromName('01-01-2027.md')));
+  assert.deepEqual(search(''), []);
   for (const label of ['2 entries', '2 books', '2 articles', '2 albums', '2 games', '1 film', 'Trips', 'New year']) {
     assert.ok(home.includes(label), label);
   }
@@ -94,7 +108,7 @@ try {
   assert.match(page('Readings/index.html'), /Reading introduction/);
   assert.match(page('Readings/science.html'), />A<.*Ants.*>Z<.*Zinc/s);
   assert.match(page('music.html'), />A<.*Alpha.*review.*>Z<.*Zulu/s);
-  assert.match(page('games.html'), /game-A.*Ant.*Great\..*Zebra/s);
+  assert.match(page('games.html'), /game-A.*Ant.*Great\..*Watch Dogs/s);
   assert.match(page('books/index.html'), /Another Book.*Zen/s);
   assert.match(page('books/z-new.html'), /href="#chapter-2".*id="chapter-2">Departure/s);
 
@@ -137,6 +151,8 @@ try {
   build();
   assert.match(page('My Readings/index.html'), /href="\/My%20Readings\/books\/">Books<\/a><span class="readings-count">3</);
   assert.match(page('My Readings/science.html'), /class="readings-category"/);
+  assert.doesNotMatch(page('search-index.json'), /item-alpha|item-zulu/);
+  assert.ok(JSON.parse(page('search-index.json')).some(item => item.href === '/My%20Readings/books/essay.html'));
   console.log('Five isolated builds passed, including calendar navigation, moves, renames and removal.');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

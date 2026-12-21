@@ -18,6 +18,8 @@ const md = require('./lib/markdown');
 const { makeRenderers } = require('./renderers');
 const { renderIntro } = require('./renderers/intro');
 const { loadStyles } = require('./lib/styles');
+const { createSearchIndex } = require('./lib/search-index');
+const search = createSearchIndex();
 
 const root = __dirname;
 const contentRoot = path.join(root, 'Content');
@@ -106,6 +108,12 @@ function renderBadge([file, label, href]) {
   return href ? `<a href="${href}" title="File Tree" aria-label="File Tree — ${label}">${image}</a>` : image;
 }
 
+const searchButton = `<button class="search-trigger" type="button" aria-label="Search site" aria-haspopup="dialog" aria-controls="site-search" title="Search site (/)" hidden>
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+  </svg>
+</button>`;
+
 function pageDocument(title, content) {
   const description = md.escapeAttr(welcomeNote.fields.description || title);
   const introScript = content.includes('id="intro-text"') ? '<script src="/intro.js" defer></script>' : '';
@@ -119,15 +127,25 @@ function pageDocument(title, content) {
   <meta property="og:title" content="${md.escapeHtml(title)} \u00b7 AMNSHK">
   <meta property="og:description" content="${description}">
   <meta property="og:type" content="website">
-  <title>${md.escapeHtml(title)} \u00b7 AMNSHK</title>
+  <title>${md.escapeHtml(title)}</title>
   <link rel="preload" href="/fonts/lora_normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.${CSS_HASH}.css">
   <script src="/visitors.js" defer></script>
   <script src="/tab-title.js" defer></script>
+  <script src="/search.js" defer></script>
   ${introScript}
 </head>
 <body id="top">
   ${content}
+  <dialog id="site-search" aria-labelledby="search-label">
+    <div class="search-bar">
+      <label id="search-label" for="search-query">Search</label>
+      <button type="button" class="search-close" aria-label="Close search">×</button>
+    </div>
+    <input id="search-query" type="search" placeholder="Search the site…" autocomplete="off" maxlength="160" autofocus>
+    <p class="search-status" role="status"></p>
+    <ul class="search-results"></ul>
+  </dialog>
 </body>
 </html>
 `;
@@ -141,7 +159,7 @@ function pageHeading(title, currentPath) {
     trail.push(md.anchor(href, md.escapeHtml(md.publicLabel(decodeURIComponent(part)))));
   });
   trail.push(`<span aria-current="page">${md.escapeHtml(title)}</span>`);
-  return `<h1 class="page-title">${trail.join('<span class="separator" aria-hidden="true">/</span>')}</h1>`;
+  return `<h1 class="page-title">${trail.join('<span class="separator" aria-hidden="true">/</span>')}</h1>${searchButton}`;
 }
 
 // Keep one page heading even when the source includes Markdown headings.
@@ -153,6 +171,7 @@ function homeLayout(body) {
   const sections = renderers.siteSections(contentRoot, renderers);
   return `<header>
     <h1 class="masthead"><a href="/" aria-label="AMNSHK home">A<span>MN</span>S<span>HK</span></a></h1>
+    ${searchButton}
   </header>
   <div class="page-grid">
     <nav class="contents" aria-label="Sections"><h2>Contents</h2>${renderers.sectionList(sections)}</nav>
@@ -220,6 +239,7 @@ function buildFolder(sourceDir, relativeDir = '') {
       const title = note.fields.title || `Day ${number}`;
       const day = dayFromName(entry.name);
       const article = renderers.renderJournalEntry(note.body, relativeDir, day);
+      if (note.body.trim()) search.add(href, title, article, number);
       const content = `<main class="site-shell journal-reader" id="main-content">
     ${pageHeading(number, href)}
     ${pageBody(article)}
@@ -251,6 +271,7 @@ function buildFolder(sourceDir, relativeDir = '') {
       const prose = content.replace(/^\s*#\s+([^\n]+)(?:\n|$)/, (line, text) => text.trim() === title ? '' : line);
       body = `<article class="reader">${md.markdownToHtml(prose, relativeDir)}</article>`;
     }
+    if (note.body.trim() && !/^welcome\.md$/i.test(relativePath)) search.add(href, title, body);
     fs.writeFileSync(destinationPath, layout(title, body, href));
   }
 
@@ -268,6 +289,7 @@ function buildFolder(sourceDir, relativeDir = '') {
       ? renderers.renderBadAboutCollection(sourceDir, relativeDir)
     : renderers.renderFolderListing(sourceDir, relativeDir);
   const currentPath = `${md.urlPath(relativeDir)}/`;
+  search.add(currentPath, md.publicLabel(title), introduction);
   fs.writeFileSync(path.join(outputDir, 'index.html'), layout(md.publicLabel(title), introduction + listing, currentPath));
 }
 
@@ -290,12 +312,13 @@ fs.copyFileSync(path.join(outputRoot, 'beetle.svg'), path.join(outputRoot, 'favi
 fs.writeFileSync(path.join(outputRoot, `style.${CSS_HASH}.css`), SITE_CSS);
 // Keep the old plain name working so anything that bookmarked it does not 404.
 fs.writeFileSync(path.join(outputRoot, 'style.css'), SITE_CSS);
-for (const script of ['intro.js', 'visitors.js', 'tab-title.js']) {
+for (const script of ['intro.js', 'visitors.js', 'tab-title.js', 'search.js']) {
   fs.copyFileSync(path.join(root, 'assets', script), path.join(outputRoot, script));
 }
 const rootIntro = buildFolder(contentRoot);
 
 const homeBody = `<section class="welcome"><img src="/beetle.svg" width="150" height="166" alt=""><h2>Welcome</h2>${md.markdownToHtml(welcomeNote.body, '')}${rootIntro}</section>`;
+search.add('/', 'Home', homeBody);
 fs.writeFileSync(path.join(outputRoot, 'index.html'), layout('Home', homeBody));
 
 const fileTreeDir = path.join(outputRoot, 'file-tree');
@@ -304,6 +327,8 @@ const rootTree = renderers.renderTree(contentRoot);
 const rootListing = rootTree.length ? `<ul class="tree">${rootTree.join('')}</ul>` : '<p>No entries yet.</p>';
 fs.writeFileSync(path.join(fileTreeDir, 'index.html'), layout('File Tree', `${rootListing}<p class="tree-count">${renderers.countDirectories(contentRoot)} directories, ${renderers.countFiles(contentRoot)} files</p>`, '/file-tree/'));
 fs.writeFileSync(path.join(outputRoot, '404.html'), layout('Page not found', '<p><a href="/">Return home</a> or <a href="/file-tree/">browse the File Tree</a>.</p>', ''));
+search.add('/file-tree/', 'File Tree', '');
+fs.writeFileSync(path.join(outputRoot, 'search-index.json'), JSON.stringify(search.pages));
 
 console.log(`Built ${outputRoot}`);
 
