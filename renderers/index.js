@@ -12,7 +12,6 @@
 //   articles.js  article list (folders and link files)
 //   bad-about.js the "What's Bad About" archive
 //   generic.js   plain folder listing
-//   tags.js      tag index + tagged-note list
 //   home.js      site sections and live totals
 //   tree.js      the File Tree page
 // ---------------------------------------------------------------------------
@@ -25,7 +24,6 @@ const music = require('./music');
 const articles = require('./articles');
 const badAbout = require('./bad-about');
 const generic = require('./generic');
-const tags = require('./tags');
 const home = require('./home');
 const tree = require('./tree');
 
@@ -41,7 +39,6 @@ function makeRenderers(ctx) {
     ...articles(ctx),
     ...badAbout(ctx),
     ...generic(ctx),
-    ...tags(ctx),
     ...home(ctx),
     ...tree(ctx),
   };

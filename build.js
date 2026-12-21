@@ -33,16 +33,9 @@ const welcomeSource = fs.existsSync(path.join(contentRoot, 'Welcome.md'))
   : '';
 const welcomeNote = md.parseProperties(welcomeSource);
 
-// Site shortcuts on the standard layout.
-const navigation = [
-  { label: 'Home', href: '/' },
-  { label: 'File Tree', href: '/file-tree/' },
-  { label: 'Tags', href: '/tags/' },
-];
-
 const badges = [
   ['y2k-compliant.png', 'Y2K compliant'],
-  ['no-ai-human-content.png', 'No AI Human Content'],
+  ['no-ai-human-content.png', 'No AI Human Content', '/file-tree/'],
 ];
 
 const SITE_CSS = loadStyles(path.join(root, 'styles'));
@@ -111,10 +104,9 @@ function findContentFile(target) {
 // Read the directory once so headers, counts and links agree on every page.
 const sections = renderers.siteSections(contentRoot, renderers);
 
-function renderTagLinks(tags) {
-  if (!tags.length) return '';
-  const links = tags.map((tag) => `<a href="${md.urlPath(path.join('tags', tag) + path.sep)}">#${md.escapeHtml(tag)}</a>`).join(' ');
-  return `<p class="note-tags" aria-label="Tags">${links}</p>`;
+function renderBadge([file, label, href]) {
+  const image = `<img src="/badges/${file}" width="108" height="24" alt="${label}">`;
+  return href ? `<a href="${href}" title="File Tree" aria-label="File Tree — ${label}">${image}</a>` : image;
 }
 
 function pageDocument(title, content) {
@@ -131,6 +123,7 @@ function pageDocument(title, content) {
   <meta property="og:description" content="${description}">
   <meta property="og:type" content="website">
   <title>${md.escapeHtml(title)} \u00b7 AMNSHK</title>
+  <link rel="preload" href="/fonts/lora_normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.${CSS_HASH}.css">
   <script src="/visitors.js" defer></script>
   ${introScript}
@@ -157,14 +150,10 @@ function pageBody(html) {
   return html.replace(/<(\/?)h1>/g, '<$1h2>');
 }
 
-function layout(title, body, currentPath = '/', tags = []) {
+function layout(title, body, currentPath = '/') {
   const home = currentPath === '/';
-  const navLink = ({ label, href }) => currentPath === href
-    ? `<span aria-current="page">${label}</span>`
-    : `<a href="${href}">${label}</a>`;
   const list = renderers.sectionList(sections, currentPath);
-  const topics = renderTagLinks(tags);
-  const directory = `<nav class="contents" aria-label="Sections"><h2>Contents</h2>${list}${topics}</nav>`;
+  const directory = `<nav class="contents" aria-label="Sections"><h2>Contents</h2>${list}</nav>`;
   body = pageBody(body);
   const heading = home ? '' : pageHeading(title, currentPath);
   const brandTag = home ? 'h1' : 'div';
@@ -172,9 +161,9 @@ function layout(title, body, currentPath = '/', tags = []) {
   return pageDocument(title, `<a class="skip-link" href="#main-content">Skip to content</a>
   <div class="site-shell${home ? ' home' : ''}">
   <header>
-    <${brandTag} class="masthead"><a href="/">A<span>MN</span>S<span>HK</span></a></${brandTag}>
+    <${brandTag} class="masthead"><a href="/" aria-label="AMNSHK home">A<span>MN</span>S<span>HK</span></a></${brandTag}>
     ${welcomeNote.fields.byline ? `<p class="byline">${md.escapeHtml(welcomeNote.fields.byline)}</p>` : ''}
-    <nav class="indexes" aria-label="Site navigation">${navigation.map(navLink).join('<span aria-hidden="true">·</span>')}</nav>
+    ${home ? '' : '<a class="home-link" href="/">Home</a>'}
   </header>
   <div class="page-grid">
     ${directory}
@@ -184,7 +173,7 @@ function layout(title, body, currentPath = '/', tags = []) {
     <div class="contact"><a href="mailto:amaanshaik@tutamail.com">amaanshaik@tutamail.com</a>
       <span>Updated ${builtAt}</span></div>
     <div class="badges">
-      ${badges.map(([file, label]) => `<img src="/badges/${file}" width="108" height="24" alt="${label}">`).join('')}
+      ${badges.map(renderBadge).join('')}
       <noscript><img class="visit-counter" src="/api/visitors" alt="Estimated unique visitors" width="108" height="24"></noscript>
     </div>
     ${home ? '' : '<a class="back-top" href="#top">↑ Top</a>'}
@@ -231,11 +220,12 @@ function buildFolder(sourceDir, relativeDir = '') {
     if (kind === 'journal') {
       const number = md.displayName(destinationName);
       const title = note.fields.title || `Day ${number}`;
-      renderers.indexNote({ relativePath, note, title, href });
-      const article = renderers.renderJournalEntry(note.body, relativeDir, dayFromName(entry.name));
+      const day = dayFromName(entry.name);
+      const article = renderers.renderJournalEntry(note.body, relativeDir, day);
       const content = `<main class="site-shell journal-reader" id="main-content">
     ${pageHeading(number, href)}
     ${pageBody(article)}
+    ${renderers.journalNavigation(sourceDir, relativeDir, day)}
   </main>`;
       fs.writeFileSync(destinationPath, pageDocument(title, content));
       continue;
@@ -243,30 +233,26 @@ function buildFolder(sourceDir, relativeDir = '') {
 
     const fallback = md.publicLabel(md.displayName(entry.name));
     let title = md.markdownTitle(note.body, fallback, note.fields);
-    let body, author, items;
+    let body;
     if (!note.body.trim()) {
       body = '<p class="archive-key">This entry is empty. <a href="/">Return home</a></p>';
     } else if (kind === 'music') {
       const parsed = renderers.parseAlbums(sourceText, relativeDir);
-      items = parsed.albums;
       body = renderers.renderMusicPage(sourceText, parsed, relativeDir);
     } else if (kind === 'readings') {
       const parsed = renderers.parseReadings(note.body);
-      items = parsed.entries;
       body = renderers.renderReadingCategory(note.body, relativeDir, parsed);
     } else if (kind === 'books') {
-      ({ title, body, author } = renderers.renderBook(sourceText, fallback, relativeDir));
+      ({ title, body } = renderers.renderBook(sourceText, fallback, relativeDir));
     } else if (['films', 'games', 'links'].includes(kind)) {
       const parsed = renderers.catalogue(note.body, kind);
-      items = parsed.items;
       body = renderers.renderCatalogue(note.body, kind, parsed, relativeDir);
     } else {
       const content = md.isArticlesPath(relativeDir) ? renderers.sortArticleLinks(note.body) : note.body;
       const prose = content.replace(/^\s*#\s+([^\n]+)(?:\n|$)/, (line, text) => text.trim() === title ? '' : line);
       body = `<article class="reader">${md.markdownToHtml(prose, relativeDir)}</article>`;
     }
-    const tags = renderers.indexNote({ relativePath, note, href, title, author, items });
-    fs.writeFileSync(destinationPath, layout(title, body, href, tags));
+    fs.writeFileSync(destinationPath, layout(title, body, href));
   }
 
   if (!relativeDir) return introduction;
@@ -311,23 +297,13 @@ for (const script of ['intro.js', 'visitors.js']) {
 const rootIntro = buildFolder(contentRoot);
 
 const homeBody = `<section class="welcome"><img src="/beetle.svg" width="150" height="166" alt=""><h2>Welcome</h2>${md.markdownToHtml(welcomeNote.body, '')}${rootIntro}</section>`;
-fs.writeFileSync(path.join(outputRoot, 'index.html'), layout('Home', homeBody, '/', welcomeNote.tags.map(renderers.tagSlug)));
-
-const tagsDir = path.join(outputRoot, 'tags');
-fs.mkdirSync(tagsDir, { recursive: true });
-fs.writeFileSync(path.join(tagsDir, 'index.html'), layout('Tags', renderers.renderTagIndex(), '/tags/'));
-for (const tag of renderers.tagNames()) {
-  const tagPath = path.join('tags', tag);
-  const tagDir = path.join(outputRoot, tagPath);
-  fs.mkdirSync(tagDir, { recursive: true });
-  fs.writeFileSync(path.join(tagDir, 'index.html'), layout(`#${tag}`, renderers.renderTaggedNotes(tag), `${md.urlPath(tagPath)}/`));
-}
+fs.writeFileSync(path.join(outputRoot, 'index.html'), layout('Home', homeBody));
 
 const fileTreeDir = path.join(outputRoot, 'file-tree');
 fs.mkdirSync(fileTreeDir, { recursive: true });
 const rootTree = renderers.renderTree(contentRoot);
-const rootListing = rootTree.length ? `<div class="tree">${rootTree.join('')}</div>` : '<p>No entries yet.</p>';
-fs.writeFileSync(path.join(fileTreeDir, 'index.html'), layout('File Tree', `${rootListing}<p>${renderers.countDirectories(contentRoot)} directories, ${renderers.countFiles(contentRoot)} files</p>`, '/file-tree/'));
+const rootListing = rootTree.length ? `<ul class="tree">${rootTree.join('')}</ul>` : '<p>No entries yet.</p>';
+fs.writeFileSync(path.join(fileTreeDir, 'index.html'), layout('File Tree', `${rootListing}<p class="tree-count">${renderers.countDirectories(contentRoot)} directories, ${renderers.countFiles(contentRoot)} files</p>`, '/file-tree/'));
 fs.writeFileSync(path.join(outputRoot, '404.html'), layout('Page not found', '<p><a href="/">Return home</a> or <a href="/file-tree/">browse the File Tree</a>.</p>', ''));
 
 console.log(`Built ${outputRoot}`);

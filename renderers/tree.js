@@ -1,5 +1,6 @@
-// File Tree: the classic `tree` listing of Content/, as on a Unix terminal.
-// Each note links to its page. Journal entries use their day number.
+// The nested lists draw their own branches, including when a title wraps.
+const { dayToDate } = require('../lib/daycount');
+const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 module.exports = (ctx) => {
   const {
@@ -8,8 +9,7 @@ module.exports = (ctx) => {
     dayFromName,
   } = ctx;
 
-  // ASCII tree branches match tree 1.8.0's -A output style.
-  function renderTree(sourceDir, relativeDir = '', indent = '') {
+  function renderTree(sourceDir, relativeDir = '') {
     const inJournal = isJournalPath(relativeDir);
     let entries = sortEntries(fs.readdirSync(sourceDir, { withFileTypes: true }))
       .filter((entry) => ctx.isListed(sourceDir, entry));
@@ -28,28 +28,27 @@ module.exports = (ctx) => {
     }
     const lines = [];
 
-    entries.forEach((entry, index) => {
-      const isLast = index === entries.length - 1;
-      const branch = isLast ? '\u2514\u2500\u2500 ' : '\u251c\u2500\u2500 ';
-      const prefix = `<span class="tree-line"><span aria-hidden="true">${indent}${branch}</span>`;
-      const childIndent = indent + (isLast ? '    ' : '\u2502   ');
+    entries.forEach(entry => {
       const sourcePath = path.join(sourceDir, entry.name);
       const relativePath = path.join(relativeDir, entry.name);
 
       if (entry.isDirectory()) {
         const name = escapeHtml(publicLabel(folderDisplayName(entry.name)));
-        const children = renderTree(sourcePath, relativePath, childIndent);
+        const children = renderTree(sourcePath, relativePath);
         const link = `<a class="DIR" href="${urlPath(relativePath)}/">${name}</a>`;
         lines.push(children.length
-          ? `<details open><summary>${prefix}${link}</span></summary>${children.join('')}</details>`
-          : `${prefix}${link}</span>`);
+          ? `<li><details open><summary>${link}</summary><ul>${children.join('')}</ul></details></li>`
+          : `<li>${link}</li>`);
         return;
       }
 
       if (entry.name.toLowerCase().endsWith('.md')) {
         const destinationName = outputName(entry.name, relativePath);
         const publicPath = path.join(relativeDir, destinationName);
-        lines.push(`${prefix}<a class="EXEC" href="${urlPath(publicPath)}">${escapeHtml(inJournal ? displayName(destinationName) : displayName(entry.name))}</a></span>`);
+        const label = escapeHtml(inJournal ? displayName(destinationName) : displayName(entry.name));
+        const date = inJournal ? dayToDate(dayFromName(entry.name)) : null;
+        const time = date ? `<time datetime="${date.toISOString().slice(0, 10)}">${shortDate.format(date)}</time>` : '';
+        lines.push(`<li><a class="EXEC" href="${urlPath(publicPath)}">${label}${time}</a></li>`);
       }
     });
 

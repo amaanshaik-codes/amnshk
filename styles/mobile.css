@@ -8,10 +8,9 @@
   .journal-reader { padding-block: 1.5rem 4rem; }
   header { flex-wrap: wrap; align-items: center; gap: .15rem .6rem; padding-bottom: .6rem; }
   .masthead { font-size: 1.85rem; }
-  .indexes { flex-wrap: wrap; font-size: .95rem; gap: 0 .55rem; }
-  .indexes > * { padding-block: .4rem; }
-  .byline { flex-basis: 100%; order: 1; font-size: .9rem; }
-  .site-shell:not(.home) .byline, .page-grid::before { display: none; }
+  .byline { flex-basis: 100%; order: 1; font-size: .9rem; line-height: 1.5; }
+  .home-link { padding-block: .125rem; font-size: .9rem; line-height: 1.4; }
+  .page-grid::before { display: none; }
   .page-grid { display: block; margin-block: 0 1.5rem; }
   .page-grid .page-title, .intro { margin-bottom: 1.25rem; }
   .page-grid .reader { line-height: inherit; }
@@ -19,19 +18,19 @@
   /* One directory, above the text on phones and beside it on desktop. */
   .contents {
     position: static; max-height: none; overflow: visible;
-    padding: .75rem 0 .5rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--rule);
+    padding: .75rem 0 .5rem; margin: 0 0 .875rem; border-bottom: 1px solid var(--rule);
   }
-  .contents h2 { font-size: 1.05rem; margin-bottom: .2rem; }
+  .contents h2 { font-size: .75rem; margin-bottom: .15rem; }
   .sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.25rem; font-size: .95rem; }
-  .sections li > * { padding-block: .35rem; gap: .35rem; }
+  .sections li > * { padding-block: .4rem; gap: .35rem; }
   .total { font-size: .85rem; }
-  .note-tags { margin-top: .5rem; font-size: .9rem; }
   h1, .welcome h2 { font-size: 1.5rem; }
+
+  .calendars { gap: 1.6rem; }
 
   /* Keep both welcome paragraphs full width, even on the smallest phones. */
   .home { line-height: 1.5; }
-  .home .contents { margin-bottom: .75rem; }
-  .welcome { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .welcome { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
   .welcome > * { grid-column: 1 / -1; }
   .welcome > img:first-child { grid-area: 1 / 2; float: none; width: 2.75rem; margin: 0 0 .5rem; }
   .welcome > img:first-child + h2 { grid-area: 1 / 1; margin-bottom: .5rem; }
@@ -44,7 +43,7 @@
   .home footer { font-size: .85rem; gap: .65rem; padding-top: .75rem; }
   .home .contact { flex-direction: row; justify-content: space-between; gap: .25rem .6rem; width: 100%; }
 
-  .plain-list li, .tag-list li, .folder-list li, .readings-list li { padding-block: .5rem; }
+  .plain-list li, .readings-list li { padding-block: .5rem; }
   .readings-index li { padding-bottom: 1rem; }
   .archive-list li, .catalogue li { padding-block: 1.25rem; }
   .catalogue p, .album-note { margin-top: .6rem; }
@@ -55,37 +54,32 @@
   .chapters span { grid-column: span 3; }
   .letters a, .chapters a { padding-block: .3rem; }
   .to-top { grid-column: -3 / -1; }
-  .journal-list { grid-template-columns: repeat(auto-fill, minmax(7.3rem,1fr)); }
-  .journal-list a { gap: .65rem; padding-block: .55rem; }
-  .tree { font-size: .95rem; line-height: 1.6; }
-  .tree-line { padding-block: .55rem; }
   footer { gap: 1.15rem; }
-  .badges { margin-left: 0; order: 1; }
-  .badges img { width: 96px; }
+  .badges { --badge: 96px; margin-left: 0; order: 1; }
   .back-top { margin-left: auto; }
 }
 @media (max-width: 38rem) {
-  .album-index, .readings-category, .readings-index, .tag-list, .plain-list:has(li:nth-child(10)) { columns: 1; }
-  .journal-list { grid-template-columns: 1fr; }
-  .journal-list a { justify-content: space-between; }
+  .album-index, .readings-category, .readings-index, .plain-list:has(li:nth-child(10)) { columns: 1; }
   .badges { width: 100%; }
   main:has(.letters, .chapters) :is([id], a, summary) { scroll-margin-top: 10rem; }
 }
 /* On shorter phones spend less height on the gaps, without clipping longer updates. */
 @media (max-width: 48rem) and (max-height: 48rem) {
-  .home { padding-block: .5rem; line-height: 1.45; }
-  .home header { padding-bottom: .4rem; }
+  .site-shell:not(.journal-reader) { padding-block: .6rem; }
+  .home { line-height: 1.45; }
+  header { padding-bottom: .4rem; }
   .home .page-grid { margin-bottom: .85rem; }
-  .home .contents { padding-block: .5rem .35rem; margin-bottom: .5rem; }
+  .contents { padding-block: .5rem .35rem; margin-bottom: .5rem; }
   .welcome > img:first-child { width: 2.25rem; }
   .welcome p:not(:last-child) { margin-bottom: .75rem; }
   .latest { margin-top: .75rem; padding-top: .65rem; }
   .home footer { padding-top: .55rem; gap: .5rem; font-size: .8rem; }
 }
 @media (max-width: 23rem) {
-  .indexes { gap: 0 .35rem; font-size: .9rem; }
   .masthead { font-size: 1.6rem; }
+  .tree ul > li { padding-left: 1rem; }
+  .tree ul > li::before { width: .55rem; }
+  .entry-nav { font-size: .92rem; }
   .sections { column-gap: .85rem; font-size: .9rem; }
-  .badges { gap: .3rem; }
-  .badges img { width: 88px; }
+  .badges { --badge: 88px; gap: .3rem; }
 }

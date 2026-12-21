@@ -57,7 +57,6 @@ const { counterSvg } = require('./api/visitors');
 assert.match(counterSvg(12), /Visitors: 000012/);
 assert.match(counterSvg(1000000), /Visitors: 1000000/);
 
-assert.deepEqual(render.inlineTags('A #new/tag #work-day #123 \u0060#code\u0060 https://site.test/#ref\n~~~\n#sample\n~~~'), ['new/tag', 'work-day']);
 assert.equal(require('./lib/daycount').dayFromName('31-02-2027.md'), null);
 
 const root = path.join(__dirname, 'public');
@@ -66,6 +65,7 @@ const policy = require('./vercel.json').headers.find(rule => rule.source === '/(
 assert.doesNotMatch(policy, /'unsafe-inline'/i);
 const pages = fs.readdirSync(root, { recursive: true }).filter(file => file.endsWith('.html'));
 assert.ok(pages.includes('index.html'));
+assert.ok(!pages.some(file => file.startsWith('tags/')));
 let checked = 0;
 for (const file of pages) {
   const html = fs.readFileSync(path.join(root, file), 'utf8');
@@ -82,10 +82,11 @@ for (const file of pages) {
   assert.equal(sections.length, journal ? 0 : 1, file + ' section navigation');
   if (journal) {
     assert.match(html, /<article class="reader journal-entry">/);
-    assert.doesNotMatch(html, /<nav|<header|<footer|class="note-tags"/);
+    assert.doesNotMatch(html, /<header|<footer|class="contents"/);
   } else {
     assert.match(html, /<nav class="contents"[^>]*><h2>Contents<\/h2>.*?<\/nav>\s*<main id="main-content">/s);
-    assert.doesNotMatch(html, /<details class="menu">/);
+    assert.doesNotMatch(html, /<details class="menu">|class="note-tags"|href="\/tags\//);
+    assert.match(html, /<a href="\/file-tree\/"[^>]*><img src="\/badges\/no-ai-human-content.png"/);
   }
   const ids = Array.from(html.matchAll(/\sid="([^"]+)"/g), match => match[1]);
   assert.equal(new Set(ids).size, ids.length, file + ' has ambiguous fragment targets');

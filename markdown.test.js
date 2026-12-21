@@ -68,14 +68,14 @@ const parsed = parseProperties('---\ntitle: My Book\nauthor: Someone\ntags: [met
 check('frontmatter body', parsed.body, 'Body text');
 check('frontmatter title', parsed.fields.title, 'My Book');
 check('frontmatter author', parsed.fields.author, 'Someone');
-check('frontmatter tags', parsed.tags.join(','), 'data,meta');
+check('unused metadata ignored', 'tags' in parsed, false);
 check('frontmatter no errors', parsed.errors.length, 0);
 
 const bad = parseProperties('---\ntitle: x\ntilte: y\n---\nbody');
 check('unknown field reported', bad.errors.length, 1);
 
 const listTags = parseProperties('---\ntags:\n  - one\n  - two\n---\nbody');
-check('list tags', listTags.tags.join(','), 'one,two');
+check('unused list metadata ignored', listTags.errors.length, 0);
 
 // --- output names ----------------------------------------------------------
 

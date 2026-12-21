@@ -31,8 +31,6 @@ const builtAt = `${new Intl.DateTimeFormat('en-IN', {
 // Add future header buttons here. Each item becomes one link in the header.
 const navigation = [
   { label: 'Home', href: '/', path: '/' },
-  { label: 'File Tree', href: '/file-tree/', path: '/file-tree/' },
-  { label: 'Tags', href: '/tags/', path: '/tags/' },
 ];
 
 const SITE_CSS = loadStyles(path.join(root, 'styles'));
@@ -92,13 +90,7 @@ function toUsAscii(value) {
   return normalized.normalize('NFKD').replace(/[^\x00-\x7F]/g, '?');
 }
 
-function renderTagLinks(tags) {
-  if (!tags.length) return '';
-  const links = tags.map((tag) => `<a href="${md.urlPath(path.join('tags', renderers.tagSlug(tag)) + path.sep)}">#${md.escapeHtml(tag)}</a>`).join(' ');
-  return `<p class="note-tags" aria-label="Tags">Tags: ${links}</p>`;
-}
-
-function layout(title, body, currentPath = '/', tags = []) {
+function layout(title, body, currentPath = '/') {
   const description = 'AMNSHK, Amaan Shaik\'s personal site, journals, lists, and books.';
   const navLink = ({ label, href, path: linkPath }) => `<li><a href="${href}"${currentPath === linkPath || (linkPath !== '/' && currentPath.startsWith(linkPath)) ? ' aria-current="page"' : ''}>${label}</a></li>`;
   const trailParts = currentPath.split('/').filter(Boolean);
@@ -149,7 +141,7 @@ function layout(title, body, currentPath = '/', tags = []) {
     </nav>
     <div class="header-rule" aria-hidden="true"></div>
   </header>
-  <main id="main-content">${breadcrumbs}${renderTagLinks(tags)}${body}</main>
+  <main id="main-content">${breadcrumbs}${body}</main>
   <footer>
     <div class="footer-rule" aria-hidden="true"></div>
     <div class="footer-inner">
@@ -242,7 +234,7 @@ function buildFolder(sourceDir, relativeDir = '') {
       const readerPath = `${destinationPath}.html`;
       const readerTitle = md.markdownTitle(note.body, md.publicLabel(md.displayName(entry.name)), note.fields);
       const readerBody = `<article class="text-viewer">${md.markdownToHtml(text, relativeDir)}</article>`;
-      fs.writeFileSync(readerPath, layout(readerTitle, readerBody, md.urlPath(path.join(relativeDir, destinationName)), note.tags));
+      fs.writeFileSync(readerPath, layout(readerTitle, readerBody, md.urlPath(path.join(relativeDir, destinationName))));
     } else {
       const title = md.markdownTitle(note.body, md.publicLabel(md.displayName(entry.name)), note.fields);
       const isBookFile = md.isBooksPath(relativeDir) && !entry.isDirectory();
@@ -257,7 +249,7 @@ function buildFolder(sourceDir, relativeDir = '') {
             : md.isJournalPath(relativeDir)
               ? `<article class="text-viewer">${md.markdownToHtml(note.body, relativeDir)}</article>`
               : md.markdownToHtml(md.isArticlesPath(relativeDir) ? renderers.sortArticleLinks(note.body) : note.body, relativeDir);
-      fs.writeFileSync(destinationPath, layout(title, body, md.urlPath(path.join(relativeDir, destinationName)), note.tags));
+      fs.writeFileSync(destinationPath, layout(title, body, md.urlPath(path.join(relativeDir, destinationName))));
       // The plain-text file is still published, and is what the file tree links to.
       if (md.isJournalPath(relativeDir)) {
         const day = dayFromName(entry.name);
@@ -325,20 +317,7 @@ const welcomeSource = fs.existsSync(path.join(contentRoot, 'Welcome.md'))
 const welcomeNote = md.parseProperties(welcomeSource);
 const welcomeHeading = md.markdownTitle(welcomeNote.body, '', welcomeNote.fields);
 const homeBody = `<div class="home-page">${welcomeHeading ? '' : '<h2>Welcome</h2>'}${md.markdownToHtml(welcomeNote.body, '')}${renderers.renderHomeCategories(contentRoot)}</div>`;
-fs.writeFileSync(path.join(outputRoot, 'index.html'), layout('Home', homeBody, '/', welcomeNote.tags));
-
-const taggedEntries = renderers.collectTaggedEntries(contentRoot);
-const tagsDir = path.join(outputRoot, 'tags');
-fs.mkdirSync(tagsDir, { recursive: true });
-fs.writeFileSync(path.join(tagsDir, 'index.html'), layout('Tags', renderers.renderTagIndex(taggedEntries), '/tags/'));
-const tagNames = [...new Set(taggedEntries.flatMap((entry) => entry.tags))]
-  .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-for (const tag of tagNames) {
-  const tagPath = path.join('tags', renderers.tagSlug(tag));
-  const tagDir = path.join(outputRoot, tagPath);
-  fs.mkdirSync(tagDir, { recursive: true });
-  fs.writeFileSync(path.join(tagDir, 'index.html'), layout(`#${tag}`, renderers.renderTaggedNotes(taggedEntries, tag), `${md.urlPath(tagPath)}/`));
-}
+fs.writeFileSync(path.join(outputRoot, 'index.html'), layout('Home', homeBody, '/'));
 
 const fileTreeDir = path.join(outputRoot, 'file-tree');
 fs.mkdirSync(fileTreeDir, { recursive: true });

@@ -72,41 +72,46 @@ try {
   assert.match(page('Journal Entries/index.html'), /A <em>new<\/em> introduction/);
   assert.doesNotMatch(page('Journal Entries/index.html'), /<!-- hidden -->/);
   const link = day => '/Journal%20Entries/' + day + '.html';
-  for (const file of ['index.html', 'Journal Entries/index.html', 'tags/journal/index.html',
-    'file-tree/index.html', 'tags/coding/index.html', 'tags/work/index.html', 'Trips/weekend.html']) {
+  for (const file of ['index.html', 'Journal Entries/index.html',
+    'file-tree/index.html', 'Trips/weekend.html']) {
     assert.ok(page(file).includes(link(newDay)), 'Missing journal link in ' + file);
   }
   assert.ok(page('Trips/weekend.html').includes(link(oldDay)));
   const older = page('Journal Entries/' + oldDay + '.html');
   const newer = page('Journal Entries/' + newDay + '.html');
+  assert.ok(older.includes('rel="next" href="' + link(newDay) + '"'));
+  assert.ok(newer.includes('rel="prev" href="' + link(oldDay) + '"'));
+  assert.doesNotMatch(older, /rel="prev"/);
+  assert.doesNotMatch(newer, /rel="next"/);
   assert.match(older, /December — café\..*<a href="https:\/\/example.org".*>Link<\/a>/s);
   assert.match(newer, /<h1 .*href="\/Journal%20Entries\/">Journal Entries<\/a>.*aria-current="page">\d{5}</);
   assert.match(newer, /<time datetime="2027-01-01">10:00 AM Friday 1 January 2027<\/time>/);
   assert.match(newer, /New year #work #coding<br>Second line\./);
-  assert.doesNotMatch(newer, /#secret|tags:|<header|<footer|<nav|<details/);
-  assert.match(page('tags/journal/index.html'), /2027-01-01.*2026-12-31/s);
-  assert.equal(page('tags/work/index.html').split(link(newDay)).length - 1, 1);
-  assert.doesNotMatch(page('tags/index.html'), /secret/);
+  assert.doesNotMatch(newer, /#secret|tags:|<header|<footer|<details/);
   assert.doesNotMatch(page('Readings/index.html'), /README/);
   assert.match(page('Readings/index.html'), /Reading introduction/);
   assert.match(page('Readings/science.html'), />A<.*Ants.*>Z<.*Zinc/s);
   assert.match(page('music.html'), />A<.*Alpha.*review.*>Z<.*Zulu/s);
-  assert.match(page('tags/one-artist/index.html'), /music.html#item-alpha.*music.html#item-zulu/s);
   assert.match(page('games.html'), /game-A.*Ant.*Great\..*Zebra/s);
   assert.match(page('books/index.html'), /Another Book.*Zen/s);
   assert.match(page('books/z-new.html'), /href="#chapter-2".*id="chapter-2">Departure/s);
-  assert.match(page('tags/jane-doe/index.html'), /Another Book/);
-  assert.match(page('tags/trips/index.html'), /Weekend/);
 
+  write('Journal Entries/29-02-2028.md', 'Leap day');
   write('music.md', '[New](https://example.org/n) - New Artist');
   write('Trips/Day trips/INDEX.md', 'Somewhere **nearby**.');
   write('Journal Entries/INDEX.md', '');
   build();
+  const leap = formatDay(dayFromName('29-02-2028.md'));
+  const archive = page('Journal Entries/index.html');
+  assert.match(archive, /<table class="calendar"><caption>February 2028/);
+  assert.match(archive, /<tr><td>28<\/td><td><a [^>]*><time datetime="2028-02-29">29<\/time><\/a><\/td><td><\/td>/);
+  assert.ok(!archive.includes(link(formatDay(dayFromName('02-01-2027.md')))));
+  assert.ok(page('Journal Entries/' + newDay + '.html').includes('rel="next" href="' + link(leap) + '"'));
   assert.equal(source('Trips/Day trips/INDEX.md'), 'Somewhere **nearby**.');
   assert.match(page('Trips/Day trips/index.html'), /Somewhere <strong>nearby<\/strong>/);
   assert.doesNotMatch(page('Journal Entries/index.html'), /id="intro-text"|introduction/);
   assert.doesNotMatch(page('file-tree/index.html'), />INDEX<\/a>/i);
-  assert.ok(!fs.existsSync(path.join(tmp, 'public/tags/one-artist')));
+  assert.ok(!fs.existsSync(path.join(tmp, 'public/tags')));
   assert.match(page('index.html'), />1 album</);
   // Reorganising the vault must preserve the formats of nested collections.
   const move = (from, to) => fs.renameSync(path.join(tmp, 'Content', from), path.join(tmp, 'Content', to));
@@ -123,14 +128,11 @@ try {
   assert.match(page('My Writings/games.html'), /id="game-A"/);
   assert.match(page('My Writings/films.html'), /class="catalogue"/);
   assert.match(page("My Writings/What's Bad About/index.html"), /class="archive-list"/);
-  assert.match(page('tags/essays/index.html'), /traffic\.html/);
   move('Readings', 'My Readings');
   build();
   assert.match(page('My Readings/index.html'), /href="\/My%20Readings\/books\/"/);
   assert.match(page('My Readings/science.html'), /class="readings-category"/);
-  assert.match(page('tags/books/index.html'), /My%20Readings\/books\/essay\.html/);
-  assert.match(page('tags/new-artist/index.html'), /My%20Writings\/music\.html#item-new"/);
-  console.log('Five isolated builds passed, including moves, renames, grouping, tags and removal.');
+  console.log('Five isolated builds passed, including calendar navigation, moves, renames and removal.');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
