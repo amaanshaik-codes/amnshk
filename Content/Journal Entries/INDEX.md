@@ -1,1 +1,1 @@
-Each number marks a day of my life.
+Statistically,  i may live around 25,000 days. 
