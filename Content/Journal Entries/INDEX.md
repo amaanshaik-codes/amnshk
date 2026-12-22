@@ -1,1 +1,1 @@
-Statistically,  i may live around 25,000 days. 
+Statistically,  i may live around 25,000 days. Black squares are the days i journaled. Rest are the ones of me just being lazy or busy or tired. 
