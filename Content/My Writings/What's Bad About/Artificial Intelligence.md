@@ -8,7 +8,15 @@ There are two ways to think of this, good and bad for humanity.
 
 The good thing is, AI might do all the tasks that requires human thinking, and leave physical jobs to humans. Like medical professionals, farming, manufacturing, hospitality, etc. This may increase average quality of life a human. 
 
+People are gonna use it to create free/open-source alternatives to paid/proprietary software. Recent release of GTA6 only on consoles made PC gamers upset, and made their own unofficial PC port for the game using Claude code and codex. Adobe known for its annoying subscriptions and annoying software is being mass boycotted, and users are switching to free vibe coded alternatives like AutoCraft. 
+
 The bad side is ugly. If this technology falls in control of just a few corporations and governments, then it is very likely that they might use it for pretty serious stuff like mass surveillance, censorship, targeted misinformation, no privacy for citizens. No surprise that some countries have already been doing this stuff since quite a while now. 
+
+Morphing and AI fakes. This hits the dignity of a person, worse. Just this morning, i read a newspaper article about an undergrad student clicking pictures of his classmates to create sexually explicit images of them. The New Indian Express, Hyderabad print edition, Page 3 top right corner. 
+
+Banks, specially in India, still use old vulnerable software which can let attackers and hacking groups to exploit a weak spot and gain access to bank's system. There are uncensored local llm models available online but right now they are not that capable, but they are improving. 
+
+
 
 BUT 
 at the same time, if AI takes jobs, that means less people earning income, that means less income for government that means... economy gets messed up. So there will be riots, movements and a lot of public aggression against this AGI or super intelligence stuff. 
