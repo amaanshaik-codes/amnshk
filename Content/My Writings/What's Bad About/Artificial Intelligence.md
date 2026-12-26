@@ -7,9 +7,9 @@ I'm no expert in this, I'm just a nerd, having spent a good amount of time geeki
 <center>There are two ways to think of this, good and bad for humanity.  </center>
 
 # The good thing is
-AI might do all the tasks that requires human thinking, and leave physical jobs to humans. Like medical professionals, farming, manufacturing, hospitality, etc. This may ==🟡increase average quality of life a human==. 
+AI might do all the tasks that requires human thinking, and leave physical jobs to humans. Like medical professionals, farming, manufacturing, hospitality, etc. This may ==increase average quality of life a human==. 
 
-People are gonna ==🟡use it to create free/open-source alternatives to paid/proprietary software==. Recent release of GTA6 only on consoles made PC gamers upset, and made their own unofficial PC port for the game using Claude code and codex. Adobe known for its annoying subscriptions and annoying software is being mass boycotted, and users are switching to free vibe coded alternatives like AutoCraft. 
+People are gonna ==use it to create free/open-source alternatives to paid/proprietary software==. Recent release of GTA6 only on consoles made PC gamers upset, and made their own unofficial PC port for the game using Claude code and codex. Adobe known for its annoying subscriptions and annoying software is being mass boycotted, and users are switching to free vibe coded alternatives like AutoCraft. 
 
 # The bad side is ugly
 If this technology falls in control of just a few corporations and governments, then it is very likely that they might use it for pretty serious stuff like **mass surveillance**, **censorship**, **targeted misinformation**, **no privacy** for citizens. No surprise that some countries have already been doing this stuff since quite a while now. 
