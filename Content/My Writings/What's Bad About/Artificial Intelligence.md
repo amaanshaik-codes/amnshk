@@ -14,11 +14,13 @@ People are gonna ==use it to create free/open-source alternatives to paid/propri
 # The bad side is ugly
 If this technology falls in control of just a few corporations and governments, then it is very likely that they might use it for pretty serious stuff like **mass surveillance**, **censorship**, **targeted misinformation**, **no privacy** for citizens. No surprise that some countries have already been doing this stuff since quite a while now. 
 
-## Morphing and AI Deepfakes
+# Morphing and AI Deepfakes
 This hits the dignity of a person, worse. Just this morning, i read a newspaper article about an undergrad student clicking pictures of his classmates to create sexually explicit images of them. The New Indian Express, Hyderabad print edition, Page 3 top right corner. 
 
-Banks, specially in India, still use old vulnerable software which can let attackers and hacking groups to exploit a weak spot and gain access to bank's system. There are uncensored local llm models available online but right now they are not that capable, but they are improving. 
+
+# Banks, specially in India
+still use old vulnerable software which can let attackers and hacking groups to exploit a weak spot and gain access to bank's system. There are uncensored local llm models available online but right now they are not that capable, but they are improving. 
 
 
 BUT 
-meanwhile, if AI takes takes out the jobs, that means less people earning income, that means less taxes to the government, that means... economy gets messed up i guess. And there will be riots, movements and a lot of public aggression against this AGI or super intelligence stuff. 
+meanwhile, if AI takes takes out the jobs, that means less people earning income, that means less taxes being paid to the government, that means... economy gets messed up i guess. And there will be riots, movements and a lot of public aggression against this AGI or super intelligence stuff. 
