@@ -25,3 +25,4 @@ still use old vulnerable software which can let attackers and hacking groups to 
 
 BUT 
 meanwhile, if AI takes takes out the jobs, that means less income, that means less taxes being paid to the government, that means... economy gets messed up i guess. And there will be riots, movements and a lot of public aggression against this AGI or super intelligence stuff. 
+
